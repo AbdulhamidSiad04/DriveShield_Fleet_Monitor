@@ -1,0 +1,423 @@
+#include "gpio.h"
+#include "usart.h"
+#include "clock.h"
+//#include "stm32g031xx.h"
+#include <stdio.h>
+
+//change latency range and m n r nums to change to diffrnet clock
+void _CLOCK_PLL_To_64(void)
+{
+  GPIOA->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;  /*Clear speed settings*/
+  GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1; /*Set to high speed*/
+  GPIOB->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;  /*Clear speed settings*/
+  GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1; /*Set to high speed*/
+  GPIOC->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;  /*Clear speed settings*/
+  GPIOC->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1; /*Set to high speed*/
+  /*Adjust flash latency*/
+  FLASH->ACR &= ~FLASH_ACR_LATENCY;
+  FLASH->ACR |= FLASH_ACR_LATENCY_2;
+  /*Enable instruction prefetch*/
+  FLASH->ACR |= FLASH_ACR_PRFTEN;
+
+  /*Make sure HSI is on and ready*/
+  RCC->CR |= RCC_CR_HSION;
+  while (!(RCC->CR & RCC_CR_HSIRDY));
+
+  // Disable PLL
+  RCC->CR &= ~RCC_CR_PLLON;
+  while (RCC->CR & RCC_CR_PLLRDY);
+
+  // Set PLL for 64 MHz: 16MHz / 2 * 16 / 2 = 64MHz
+  RCC->PLLCFGR = (2-1)<<RCC_PLLCFGR_PLLR_Pos |
+                 16<<RCC_PLLCFGR_PLLN_Pos |
+                 (2-1)<<RCC_PLLCFGR_PLLM_Pos |
+                 RCC_PLLCFGR_PLLSRC_HSI |
+                 RCC_PLLCFGR_PLLREN;
+
+  RCC->CR |= RCC_CR_PLLON;
+  while (!(RCC->CR & RCC_CR_PLLRDY));
+
+  RCC->PLLCFGR |= RCC_PLLCFGR_PLLPEN | RCC_PLLCFGR_PLLREN;
+
+  RCC->CFGR &= ~RCC_CFGR_SW;
+  RCC->CFGR |= RCC_CFGR_SW_1;
+  while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_1);
+
+  // Enable MCO line as discussed in class to verify clock speed
+  RCC->CFGR &= ~RCC_CFGR_MCOSEL;
+  RCC->CFGR |= 1 << 24;          
+  RCC->CFGR &= ~RCC_CFGR_MCOPRE;
+  RCC->CFGR |= RCC_CFGR_MCOPRE_1; // divide by 4
+
+  SystemCoreClockUpdate();
+}
+
+void _CLOCK_PLL_To_42(void)
+{
+  GPIOA->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOB->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOC->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOC->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+
+  /*Adjust flash latency*/
+  FLASH->ACR &= ~FLASH_ACR_LATENCY;
+  FLASH->ACR |= FLASH_ACR_LATENCY_1;
+  FLASH->ACR |= FLASH_ACR_PRFTEN;
+
+  /*Make sure HSI is on and ready*/
+  RCC->CR |= RCC_CR_HSION;
+  while (!(RCC->CR & RCC_CR_HSIRDY));
+
+  RCC->CR &= ~RCC_CR_PLLON;
+  while (RCC->CR & RCC_CR_PLLRDY);
+
+  // 16MHz / 2 * 21 / 4 = 42MHz
+  RCC->PLLCFGR = (4-1)<<RCC_PLLCFGR_PLLR_Pos |
+                 21<<RCC_PLLCFGR_PLLN_Pos |
+                 (2-1)<<RCC_PLLCFGR_PLLM_Pos |
+                 RCC_PLLCFGR_PLLSRC_HSI |
+                 RCC_PLLCFGR_PLLREN;
+
+  RCC->CR |= RCC_CR_PLLON;
+  while (!(RCC->CR & RCC_CR_PLLRDY));
+
+  RCC->PLLCFGR |= RCC_PLLCFGR_PLLPEN | RCC_PLLCFGR_PLLREN;
+
+  RCC->CFGR &= ~RCC_CFGR_SW;
+  RCC->CFGR |= RCC_CFGR_SW_1;
+  while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_1);
+
+  RCC->CFGR &= ~RCC_CFGR_MCOSEL;
+  RCC->CFGR |= 1 << 24;
+  RCC->CFGR &= ~RCC_CFGR_MCOPRE;
+  RCC->CFGR |= RCC_CFGR_MCOPRE_1;
+
+  SystemCoreClockUpdate();
+}
+
+void _CLOCK_PLL_To_40(void)
+{
+  GPIOA->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOB->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOC->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOC->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+
+  /*Adjust flash latency*/
+  FLASH->ACR &= ~FLASH_ACR_LATENCY;
+  FLASH->ACR |= FLASH_ACR_LATENCY_2;
+  FLASH->ACR |= FLASH_ACR_PRFTEN;
+
+  /*Make sure HSI is on and ready*/
+  RCC->CR |= RCC_CR_HSION;
+  while (!(RCC->CR & RCC_CR_HSIRDY));
+
+  RCC->CR &= ~RCC_CR_PLLON;
+  while (RCC->CR & RCC_CR_PLLRDY);
+
+  // 16MHz / 2 * 10 / 2 = 40MHz
+  RCC->PLLCFGR = (2-1)<<RCC_PLLCFGR_PLLR_Pos |
+                 10<<RCC_PLLCFGR_PLLN_Pos |
+                 (2-1)<<RCC_PLLCFGR_PLLM_Pos |
+                 RCC_PLLCFGR_PLLSRC_HSI |
+                 RCC_PLLCFGR_PLLREN;
+
+  RCC->CR |= RCC_CR_PLLON;
+  while (!(RCC->CR & RCC_CR_PLLRDY));
+
+  RCC->PLLCFGR |= RCC_PLLCFGR_PLLPEN | RCC_PLLCFGR_PLLREN;
+
+  RCC->CFGR &= ~RCC_CFGR_SW;
+  RCC->CFGR |= RCC_CFGR_SW_1;
+  while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_1);
+
+  RCC->CFGR &= ~RCC_CFGR_MCOSEL;
+  RCC->CFGR |= 1 << 24;
+  RCC->CFGR &= ~RCC_CFGR_MCOPRE;
+  RCC->CFGR |= RCC_CFGR_MCOPRE_1;
+
+  SystemCoreClockUpdate();
+}
+
+void Clock_MCO_LSI_div64(void)
+{
+  // Turn on LSI
+  RCC->CSR |= RCC_CSR_LSION;
+  while (!(RCC->CSR & RCC_CSR_LSIRDY)) { }
+
+  // Configure MCO: source = LSI, prescale = /64
+  RCC->CFGR &= ~(RCC_CFGR_MCOSEL | RCC_CFGR_MCOPRE);
+
+  // MCO source = LSI
+  RCC->CFGR |= (RCC_CFGR_MCOSEL_2 | RCC_CFGR_MCOSEL_0);
+
+  // MCO prescaler = /64
+  RCC->CFGR |= (RCC_CFGR_MCOPRE_2 | RCC_CFGR_MCOPRE_1);
+}
+
+void _CLOCK_PLL_To_20(void)
+{
+  GPIOA->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOB->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOC->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOC->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+
+  /*Adjust flash latency*/
+  FLASH->ACR &= ~FLASH_ACR_LATENCY;
+  FLASH->ACR |= FLASH_ACR_LATENCY_2;
+  FLASH->ACR |= FLASH_ACR_PRFTEN;
+
+  /*Make sure HSI is on and ready*/
+  RCC->CR |= RCC_CR_HSION;
+  while (!(RCC->CR & RCC_CR_HSIRDY));
+
+  RCC->CR &= ~RCC_CR_PLLON;
+  while (RCC->CR & RCC_CR_PLLRDY);
+
+  // 16MHz / 4 * 10 / 2 = 20MHz
+  RCC->PLLCFGR = (2-1)<<RCC_PLLCFGR_PLLR_Pos |
+                 10<<RCC_PLLCFGR_PLLN_Pos |
+                 (4-1)<<RCC_PLLCFGR_PLLM_Pos |
+                 RCC_PLLCFGR_PLLSRC_HSI |
+                 RCC_PLLCFGR_PLLREN;
+
+  RCC->CR |= RCC_CR_PLLON;
+  while (!(RCC->CR & RCC_CR_PLLRDY));
+
+  RCC->PLLCFGR |= RCC_PLLCFGR_PLLPEN | RCC_PLLCFGR_PLLREN;
+
+  RCC->CFGR &= ~RCC_CFGR_SW;
+  RCC->CFGR |= RCC_CFGR_SW_1;
+  while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_1);
+
+  RCC->CFGR &= ~RCC_CFGR_MCOSEL;
+  RCC->CFGR |= 1 << 24;
+  RCC->CFGR &= ~RCC_CFGR_MCOPRE;
+  RCC->CFGR |= RCC_CFGR_MCOPRE_1;
+
+  SystemCoreClockUpdate();
+}
+
+void _CLOCK_PLL_To_24(void)
+{
+  GPIOA->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOB->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOC->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOC->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+
+  /*Adjust flash latency*/
+  FLASH->ACR &= ~FLASH_ACR_LATENCY;
+  FLASH->ACR |= FLASH_ACR_LATENCY_2;
+  FLASH->ACR |= FLASH_ACR_PRFTEN;
+
+  /*Make sure HSI is on and ready*/
+  RCC->CR |= RCC_CR_HSION;
+  while (!(RCC->CR & RCC_CR_HSIRDY));
+
+  RCC->CR &= ~RCC_CR_PLLON;
+  while (RCC->CR & RCC_CR_PLLRDY);
+
+  // 16MHz / 2 * 12 / 4 = 24MHz
+  RCC->PLLCFGR = (4-1)<<RCC_PLLCFGR_PLLR_Pos |
+                 12<<RCC_PLLCFGR_PLLN_Pos |
+                 (2-1)<<RCC_PLLCFGR_PLLM_Pos |
+                 RCC_PLLCFGR_PLLSRC_HSI |
+                 RCC_PLLCFGR_PLLREN;
+
+  RCC->CR |= RCC_CR_PLLON;
+  while (!(RCC->CR & RCC_CR_PLLRDY));
+
+  RCC->PLLCFGR |= RCC_PLLCFGR_PLLPEN | RCC_PLLCFGR_PLLREN;
+
+  RCC->CFGR &= ~RCC_CFGR_SW;
+  RCC->CFGR |= RCC_CFGR_SW_1;
+  while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_1);
+
+  RCC->CFGR &= ~RCC_CFGR_MCOSEL;
+  RCC->CFGR |= 1 << 24;
+  RCC->CFGR &= ~RCC_CFGR_MCOPRE;
+  RCC->CFGR |= RCC_CFGR_MCOPRE_1;
+
+  SystemCoreClockUpdate();
+}
+
+void _CLOCK_PLL_To_32(void)
+{
+  GPIOA->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOB->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOC->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOC->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+
+  /*Adjust flash latency*/
+  FLASH->ACR &= ~FLASH_ACR_LATENCY;
+  FLASH->ACR |= FLASH_ACR_LATENCY_2;
+  FLASH->ACR |= FLASH_ACR_PRFTEN;
+
+  /*Make sure HSI is on and ready*/
+  RCC->CR |= RCC_CR_HSION;
+  while (!(RCC->CR & RCC_CR_HSIRDY));
+
+  RCC->CR &= ~RCC_CR_PLLON;
+  while (RCC->CR & RCC_CR_PLLRDY);
+
+  // 16MHz / 2 * 8 / 2 = 32MHz
+  RCC->PLLCFGR = (2-1)<<RCC_PLLCFGR_PLLR_Pos |
+                 8<<RCC_PLLCFGR_PLLN_Pos |
+                 (2-1)<<RCC_PLLCFGR_PLLM_Pos |
+                 RCC_PLLCFGR_PLLSRC_HSI |
+                 RCC_PLLCFGR_PLLREN;
+
+  RCC->CR |= RCC_CR_PLLON;   // fixed
+  while (!(RCC->CR & RCC_CR_PLLRDY));
+
+  RCC->PLLCFGR |= RCC_PLLCFGR_PLLPEN | RCC_PLLCFGR_PLLREN;
+
+  RCC->CFGR &= ~RCC_CFGR_SW;
+  RCC->CFGR |= RCC_CFGR_SW_1;
+  while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_1);
+
+  RCC->CFGR &= ~RCC_CFGR_MCOSEL;
+  RCC->CFGR |= 1 << 24;
+  RCC->CFGR &= ~RCC_CFGR_MCOPRE;
+  RCC->CFGR |= RCC_CFGR_MCOPRE_1;
+
+  SystemCoreClockUpdate();
+}
+
+void _CLOCK_PLL_To_48(void)
+{
+  GPIOA->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOB->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOC->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOC->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+
+  /*Adjust flash latency*/
+  FLASH->ACR &= ~FLASH_ACR_LATENCY;
+  FLASH->ACR |= FLASH_ACR_LATENCY_2;
+  FLASH->ACR |= FLASH_ACR_PRFTEN;
+
+  /*Make sure HSI is on and ready*/
+  RCC->CR |= RCC_CR_HSION;
+  while (!(RCC->CR & RCC_CR_HSIRDY));
+
+  RCC->CR &= ~RCC_CR_PLLON;
+  while (RCC->CR & RCC_CR_PLLRDY);
+
+  // 16MHz / 2 * 12 / 2 = 48MHz
+  RCC->PLLCFGR = (2-1)<<RCC_PLLCFGR_PLLR_Pos |
+                 12<<RCC_PLLCFGR_PLLN_Pos |
+                 (2-1)<<RCC_PLLCFGR_PLLM_Pos |
+                 RCC_PLLCFGR_PLLSRC_HSI |
+                 RCC_PLLCFGR_PLLREN;
+
+  RCC->CR |= RCC_CR_PLLON;   // fixed
+  while (!(RCC->CR & RCC_CR_PLLRDY));
+
+  RCC->PLLCFGR |= RCC_PLLCFGR_PLLPEN | RCC_PLLCFGR_PLLREN;
+
+  RCC->CFGR &= ~RCC_CFGR_SW;
+  RCC->CFGR |= RCC_CFGR_SW_1;
+  while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_1);
+
+  RCC->CFGR &= ~RCC_CFGR_MCOSEL;
+  RCC->CFGR |= 1 << 24;
+  RCC->CFGR &= ~RCC_CFGR_MCOPRE;
+  RCC->CFGR |= RCC_CFGR_MCOPRE_1;
+
+  SystemCoreClockUpdate();
+}
+
+void _CLOCK_PLL_To_50(void)
+{
+  GPIOA->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOB->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOC->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOC->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+
+  FLASH->ACR &= ~FLASH_ACR_LATENCY;
+  FLASH->ACR |= FLASH_ACR_LATENCY_2;
+  FLASH->ACR |= FLASH_ACR_PRFTEN;
+
+  /*Make sure HSI is on and ready*/
+  RCC->CR |= RCC_CR_HSION;
+  while (!(RCC->CR & RCC_CR_HSIRDY));
+
+  RCC->CR &= ~RCC_CR_PLLON;
+  while (RCC->CR & RCC_CR_PLLRDY);
+
+  // 16MHz / 4 * 25 / 2 = 50MHz
+  RCC->PLLCFGR = (2-1) << RCC_PLLCFGR_PLLR_Pos |
+                 25    << RCC_PLLCFGR_PLLN_Pos |
+                 (4-1) << RCC_PLLCFGR_PLLM_Pos |
+                 RCC_PLLCFGR_PLLSRC_HSI |
+                 RCC_PLLCFGR_PLLREN;
+
+  RCC->CR |= RCC_CR_PLLON;
+  while (!(RCC->CR & RCC_CR_PLLRDY));
+
+  RCC->PLLCFGR |= RCC_PLLCFGR_PLLPEN | RCC_PLLCFGR_PLLREN;
+
+  RCC->CFGR &= ~RCC_CFGR_SW;
+  RCC->CFGR |= RCC_CFGR_SW_1;
+  while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_1);
+
+  SystemCoreClockUpdate();
+}
+
+void _CLOCK_PLL_To_60(void)
+{
+  GPIOA->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOB->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+  GPIOC->OSPEEDR &= ~GPIO_OSPEEDR_OSPEED8;
+  GPIOC->OSPEEDR |= GPIO_OSPEEDR_OSPEED8_1;
+
+  /*Adjust flash latency*/
+  FLASH->ACR &= ~FLASH_ACR_LATENCY;
+  FLASH->ACR |= FLASH_ACR_LATENCY_2;
+  FLASH->ACR |= FLASH_ACR_PRFTEN;
+
+  /*Make sure HSI is on and ready*/
+  RCC->CR |= RCC_CR_HSION;
+  while (!(RCC->CR & RCC_CR_HSIRDY));
+
+  RCC->CR &= ~RCC_CR_PLLON;
+  while (RCC->CR & RCC_CR_PLLRDY);
+
+  // 16MHz / 4 * 30 / 2 = 60MHz
+  RCC->PLLCFGR = (2-1)<<RCC_PLLCFGR_PLLR_Pos |
+                 30<<RCC_PLLCFGR_PLLN_Pos |
+                 (4-1)<<RCC_PLLCFGR_PLLM_Pos |
+                 RCC_PLLCFGR_PLLSRC_HSI |
+                 RCC_PLLCFGR_PLLREN;
+
+  RCC->CR |= RCC_CR_PLLON;
+  while (!(RCC->CR & RCC_CR_PLLRDY));
+
+  RCC->PLLCFGR |= RCC_PLLCFGR_PLLPEN | RCC_PLLCFGR_PLLREN;
+
+  RCC->CFGR &= ~RCC_CFGR_SW;
+  RCC->CFGR |= RCC_CFGR_SW_1;
+  while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_1);
+
+  RCC->CFGR &= ~RCC_CFGR_MCOSEL;
+  RCC->CFGR |= 1 << 24;
+  RCC->CFGR &= ~RCC_CFGR_MCOPRE;
+  RCC->CFGR |= RCC_CFGR_MCOPRE_1;
+
+  SystemCoreClockUpdate();
+}

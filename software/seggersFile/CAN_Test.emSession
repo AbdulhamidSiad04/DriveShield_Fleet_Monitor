@@ -1,0 +1,45 @@
+<!DOCTYPE CrossStudio_Session_File>
+<session>
+ <Bookmarks/>
+ <Breakpoints groups="" active_group="Breakpoints"/>
+ <ExecutionProfileWindow/>
+ <FrameBuffer/>
+ <Memory1/>
+ <Memory2/>
+ <Memory3/>
+ <Memory4/>
+ <Project>
+  <ProjectSessionItem path="CAN_Test"/>
+  <ProjectSessionItem path="CAN_Test;CAN_Test"/>
+  <ProjectSessionItem path="CAN_Test;CAN_Test;Source"/>
+  <ProjectSessionItem path="CAN_Test;CAN_Test;System"/>
+ </Project>
+ <Register1/>
+ <Register2/>
+ <Register3/>
+ <Register4/>
+ <Threads>
+  <ThreadsWindow showLists=""/>
+ </Threads>
+ <TraceWindow>
+  <Trace enabled="Yes"/>
+ </TraceWindow>
+ <Watch1>
+  <Watches active="1" update="Never"/>
+ </Watch1>
+ <Watch2>
+  <Watches active="0" update="Never"/>
+ </Watch2>
+ <Watch3>
+  <Watches active="0" update="Never"/>
+ </Watch3>
+ <Watch4>
+  <Watches active="0" update="Never"/>
+ </Watch4>
+ <Files>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="Source/main.c" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="44" y="179" useTextEdit="1" path="../AbdulhamidSiad_CANTest/Core/Src/main.c" left="0" selected="1" top="178" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="9" y="20" useTextEdit="1" path="../AbdulhamidSiad_CANTest/Core/Src/stm32g0xx_hal_msp.c" left="0" top="0" codecName="Default"/>
+ </Files>
+ <EMStudioWindow activeProject="CAN_Test" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="C:/Users/Aadsi/OneDrive/Documents/GitHub/CMPE2965/DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research/software/AbdulhamidSiad_CANTest/Drivers/STM32G0xx_HAL_Driver/Src" debugSearchPath="" autoConnectCapabilities="3199"/>
+</session>
