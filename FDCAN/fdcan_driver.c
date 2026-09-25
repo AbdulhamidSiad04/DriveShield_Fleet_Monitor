@@ -201,7 +201,8 @@ void FDCAN_SetBaudRate(void)
 void FDCAN_SetStandardFilter(uint16_t filter_id)
 {
     //Cast the physical message ram address for the filter to 32-bit pointer
-    volatile uint32_t *filterRAM = (volatile uint32_t *)(SRAMCAN_BASE + (FILTER_OFFSET * 4));
+    //volatile uint32_t *filterRAM = (volatile uint32_t *)(SRAMCAN_BASE + (FILTER_OFFSET * 4));
+    volatile uint32_t *filterRAM = (volatile uint32_t *)(FDCAN_MSG_RAM_BASE + (FILTER_OFFSET * 4));
     //Constuct the 32-bit Filter Element Word
     uint32_t filterElement = 0;
 
