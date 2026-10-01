@@ -70,7 +70,7 @@
   <Watches active="0" update="Never"/>
  </Watch4>
  <Files>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="9" useTextEdit="1" path="main.c" left="0" selected="1" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="4" y="22" useTextEdit="1" path="main.c" left="0" selected="1" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="8" y="798" useTextEdit="1" path="STM32G0xx/Device/Include/stm32g0b1xx.h" left="0" top="795" codecName="Default"/>
  </Files>
  <EMStudioWindow activeProject="CANTEST2" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="F:/CNT/Term-4/Capstone/Stm32/Lib/src" debugSearchPath="" autoConnectCapabilities="3199"/>

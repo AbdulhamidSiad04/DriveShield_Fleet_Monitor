@@ -45,7 +45,8 @@
       target_reset_script="Reset();" />
     <configuration
       Name="Debug"
-      c_user_include_directories="$(ProjectDir)/../Lib/inc"
+      c_preprocessor_definitions=""
+      c_user_include_directories="$(ProjectDir)/../../../p_Lib/inc"
       link_linker_script_file="$(ProjectDir)/STM32G0xx_Flash.icf" />
     <folder Name="CMSIS Files">
       <file file_name="STM32G0xx/Device/Include/stm32g0xx.h" />
@@ -63,11 +64,13 @@
     </folder>
     <folder Name="Source Files">
       <configuration Name="Common" filter="c;cpp;cxx;cc;h;s;asm;inc" />
-      <file file_name="../Lib/src/clock.c" />
-      <file file_name="../Lib/src/fdcan_driver.c" />
-      <file file_name="../Lib/src/gpio.c" />
+      <file file_name="../../../p_Lib/src/clock.c" />
+      <file file_name="../../../p_Lib/inc/clock.h" />
+      <file file_name="../../../p_Lib/src/fdcan_driver.c" />
+      <file file_name="../../../p_Lib/inc/fdcan_driver.h" />
+      <file file_name="../../../p_Lib/src/gpio.c" />
+      <file file_name="../../../p_Lib/inc/gpio.h" />
       <file file_name="main.c" />
-      <file file_name="../Lib/src/timer.c" />
     </folder>
     <folder Name="System Files">
       <file file_name="SEGGER_THUMB_Startup.s" />

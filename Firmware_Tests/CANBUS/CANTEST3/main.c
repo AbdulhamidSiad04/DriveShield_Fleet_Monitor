@@ -5,6 +5,7 @@
 #include "gpio.h"
 #include "timer.h"
 
+const uint8_t pids[] = {0x0C, 0x0D, 0x04, 0x05};
 int main(void)
 {
     // 1. Initialize system clock
@@ -37,24 +38,48 @@ int main(void)
 
     while (1)
     {
-        printf("Engine RPM  : %lu RPM\r\n",
-               vehicleData.EngineRPM);
+    
+        for (int p = 0; p < 4; p++)
+        {
+            OBD2_RequestPID(pids[p]);
+            Timer_Delay_us(TIM3, 50000);   // 50 ms: gives the ECU time to reply
+        }
 
+        printf("Engine RPM  : %lu RPM\r\n", 
+              vehicleData.EngineRPM);
         printf("Speed       : %lu km/h\r\n",
-               vehicleData.Speed_kmh);
-
-        printf("Engine Load : %u %%\r\n",
-               vehicleData.EngineLoad_pct);
-
+              vehicleData.Speed_kmh);
+        printf("Engine Load : %u %%\r\n", 
+              vehicleData.EngineLoad_pct);
         printf("Coolant Temp: %u C\r\n",
-               vehicleData.CoolantTemp_C);
-
+              vehicleData.CoolantTemp_C);
         printf("-------------------------------\r\n");
 
-        // Print every 500 ms
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 6; i++) 
         {
-            Timer_Delay_us(TIM3, 50000);
+        Timer_Delay_us(TIM3, 50000);
         }
+
+        ////just rmp
+        //OBD2_RequestPID(0x0C); //asks for rmp
+        //printf("Engine RPM  : %lu RPM\r\n",
+        //       vehicleData.EngineRPM);
+
+        //printf("Speed       : %lu km/h\r\n",
+        //       vehicleData.Speed_kmh);
+
+        //printf("Engine Load : %u %%\r\n",
+        //       vehicleData.EngineLoad_pct);
+
+        //printf("Coolant Temp: %u C\r\n",
+        //       vehicleData.CoolantTemp_C);
+
+        //printf("-------------------------------\r\n");
+
+        //// Print every 500 ms
+        //for (int i = 0; i < 10; i++)
+        //{
+        //    Timer_Delay_us(TIM3, 50000);
+        //}
     }
 }
