@@ -74,11 +74,11 @@
   <Watches active="0" update="Never"/>
  </Watch4>
  <Files>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="77" useTextEdit="1" path="main.c" left="0" selected="1" top="58" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="116" useTextEdit="1" path="../../../p_Lib/src/fdcan_driver.c" left="0" top="2" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="38" y="12" useTextEdit="1" path="../../../FDCAN/fdcan_driver.c" left="0" top="236" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="6" y="35" useTextEdit="1" path="../../../p_Lib/inc/fdcan_driver.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="229" useTextEdit="1" path="../../../p_Lib/src/timer.c" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="9" useTextEdit="1" path="main.c" left="0" selected="1" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="116" useTextEdit="1" path="../../../p_Lib/src/fdcan_driver.c" left="0" top="87" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="38" y="12" useTextEdit="1" path="../../../FDCAN/fdcan_driver.c" left="0" top="12" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="6" y="35" useTextEdit="1" path="../../../p_Lib/inc/fdcan_driver.h" left="0" top="6" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="229" useTextEdit="1" path="../../../p_Lib/src/timer.c" left="0" top="200" codecName="Default"/>
  </Files>
  <EMStudioWindow activeProject="CANTEST3" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="F:/CNT/Term-4/Capstone/Stm32/Lib/src" debugSearchPath="" autoConnectCapabilities="3199"/>
 </session>

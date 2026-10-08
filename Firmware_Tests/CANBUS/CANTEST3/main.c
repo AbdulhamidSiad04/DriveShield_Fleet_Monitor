@@ -8,6 +8,7 @@
 const uint8_t pids[] = {0x0C, 0x0D, 0x04, 0x05};
 int main(void)
 {
+//diagnostic ddc code.
     // 1. Initialize system clock
     Clock_InitPll(PLL_64MHZ);
 

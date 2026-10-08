@@ -1,0 +1,108 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{6FEB370B-2532-4FAE-AC60-97E773C26342}|DriveShield\\DriveShield.csproj|c:\\users\\aadsi\\onedrive\\documents\\github\\cmpe2965\\driveshield---obd2-fleet-driver-behavior-monitor-research\\software\\driveshield\\driveshield\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "RelativeMoniker": "D:0:0:{6FEB370B-2532-4FAE-AC60-97E773C26342}|DriveShield\\DriveShield.csproj|solutionrelative:driveshield\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6FEB370B-2532-4FAE-AC60-97E773C26342}|DriveShield\\DriveShield.csproj|c:\\users\\aadsi\\onedrive\\documents\\github\\cmpe2965\\driveshield---obd2-fleet-driver-behavior-monitor-research\\software\\driveshield\\driveshield\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6FEB370B-2532-4FAE-AC60-97E773C26342}|DriveShield\\DriveShield.csproj|solutionrelative:driveshield\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6FEB370B-2532-4FAE-AC60-97E773C26342}|DriveShield\\DriveShield.csproj|c:\\users\\aadsi\\onedrive\\documents\\github\\cmpe2965\\driveshield---obd2-fleet-driver-behavior-monitor-research\\software\\driveshield\\driveshield\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6FEB370B-2532-4FAE-AC60-97E773C26342}|DriveShield\\DriveShield.csproj|solutionrelative:driveshield\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6FEB370B-2532-4FAE-AC60-97E773C26342}|DriveShield\\DriveShield.csproj|c:\\users\\aadsi\\onedrive\\documents\\github\\cmpe2965\\driveshield---obd2-fleet-driver-behavior-monitor-research\\software\\driveshield\\driveshield\\obd.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6FEB370B-2532-4FAE-AC60-97E773C26342}|DriveShield\\DriveShield.csproj|solutionrelative:driveshield\\obd.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6FEB370B-2532-4FAE-AC60-97E773C26342}|DriveShield\\DriveShield.csproj|c:\\users\\aadsi\\onedrive\\documents\\github\\cmpe2965\\driveshield---obd2-fleet-driver-behavior-monitor-research\\software\\driveshield\\driveshield\\form1.designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6FEB370B-2532-4FAE-AC60-97E773C26342}|DriveShield\\DriveShield.csproj|solutionrelative:driveshield\\form1.designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 4,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Form1.cs",
+              "DocumentMoniker": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\DriveShield\\Form1.cs",
+              "RelativeDocumentMoniker": "DriveShield\\Form1.cs",
+              "ToolTip": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\DriveShield\\Form1.cs",
+              "RelativeToolTip": "DriveShield\\Form1.cs",
+              "ViewState": "AgIAACsAAAAAAAAAAAA+wAwAAAA6AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-10-08T16:39:52.675Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\DriveShield\\Program.cs",
+              "RelativeDocumentMoniker": "DriveShield\\Program.cs",
+              "ToolTip": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\DriveShield\\Program.cs",
+              "RelativeToolTip": "DriveShield\\Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-10-08T17:18:57.144Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "Form1.Designer.cs",
+              "DocumentMoniker": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\DriveShield\\Form1.Designer.cs",
+              "RelativeDocumentMoniker": "DriveShield\\Form1.Designer.cs",
+              "ToolTip": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\DriveShield\\Form1.Designer.cs",
+              "RelativeToolTip": "DriveShield\\Form1.Designer.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-10-08T17:18:47.258Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "Obd.cs",
+              "DocumentMoniker": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\DriveShield\\Obd.cs",
+              "RelativeDocumentMoniker": "DriveShield\\Obd.cs",
+              "ToolTip": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\DriveShield\\Obd.cs",
+              "RelativeToolTip": "DriveShield\\Obd.cs",
+              "ViewState": "AgIAAFkAAAAAAAAAAAAgwLwAAAA7AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-10-08T16:40:33.486Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Form1.cs [Design]",
+              "DocumentMoniker": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\DriveShield\\Form1.cs",
+              "RelativeDocumentMoniker": "DriveShield\\Form1.cs",
+              "ToolTip": "C:\\Users\\Aadsi\\OneDrive\\Documents\\GitHub\\CMPE2965\\DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research\\software\\DriveShield\\DriveShield\\Form1.cs [Design]",
+              "RelativeToolTip": "DriveShield\\Form1.cs [Design]",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-10-08T16:39:29.981Z",
+              "EditorCaption": " [Design]"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{e1b7d1f8-9b3c-49b1-8f4f-bfc63a88835d}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
