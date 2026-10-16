@@ -8,7 +8,7 @@
 // Version 1.0
 //
 //////////////////////////////////////////////////////////
-#include "stm32g031xx.h"
+#include "stm32g0b1xx.h"
 
 #ifndef _CLOCK_Lib
 #define _CLOCK_Lib

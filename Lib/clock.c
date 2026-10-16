@@ -22,7 +22,6 @@ void _CLOCK_PLL_To_64(void)
   /*Make sure HSI is on and ready*/
   RCC->CR |= RCC_CR_HSION;
   while (!(RCC->CR & RCC_CR_HSIRDY));
-
   // Disable PLL
   RCC->CR &= ~RCC_CR_PLLON;
   while (RCC->CR & RCC_CR_PLLRDY);

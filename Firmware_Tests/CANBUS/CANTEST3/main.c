@@ -8,6 +8,9 @@
 const uint8_t pids[] = {0x0C, 0x0D, 0x04, 0x05};
 int main(void)
 {
+  //GPIO_EnablePortClock(GPIOA);
+  GPIO_InitInput(GPIOA,5);
+  GPIO_Toggle(GPIOA,5);
 //diagnostic ddc code.
     // 1. Initialize system clock
     Clock_InitPll(PLL_64MHZ);

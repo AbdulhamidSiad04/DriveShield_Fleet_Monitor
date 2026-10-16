@@ -9,7 +9,7 @@
 #ifndef TIMER_H
 #define TIMER_H
 
-#include "stm32g031xx.h"
+#include "stm32g0b1xx.h"
 
 typedef enum CCR_Typedef__
 {//Offset from CCR1

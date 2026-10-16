@@ -11,7 +11,7 @@
 
 #ifndef  _GPIO_H 
 #define _GPIO_H
-#include "stm32g031xx.h"
+#include "stm32g0b1xx.h"
 
 // *required* system includes go here
 // *required* user includes go here

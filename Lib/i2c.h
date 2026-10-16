@@ -11,7 +11,7 @@
 #ifndef I2C_H
 #define I2C_H
 
-#include "stm32g031xx.h"
+#include "stm32g0b1xx.h"
 
 
 /*
