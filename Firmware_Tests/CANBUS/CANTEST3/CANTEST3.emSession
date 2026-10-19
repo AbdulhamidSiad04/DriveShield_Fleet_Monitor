@@ -78,7 +78,7 @@
   <SessionOpenFile windowGroup="DockEditLeft" x="38" y="12" useTextEdit="1" path="../../../FDCAN/fdcan_driver.c" left="0" top="12" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="6" y="35" useTextEdit="1" path="../../../p_Lib/inc/fdcan_driver.h" left="0" top="5" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="229" useTextEdit="1" path="../../../p_Lib/src/timer.c" left="0" top="200" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="10" useTextEdit="1" path="main.c" left="0" selected="1" top="71" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="10" useTextEdit="1" path="main.c" left="0" selected="1" top="10" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="15" y="16" useTextEdit="1" path="../../../p_Lib/src/gpio.c" left="0" top="9" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../p_Lib/inc/clock.h" left="0" top="42" codecName="Default"/>
  </Files>
