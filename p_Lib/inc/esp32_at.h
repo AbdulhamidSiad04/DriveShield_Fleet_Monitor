@@ -20,6 +20,10 @@ uint8_t ESP32_TestHighSpeed(uint8_t attempts);
 
 int ESP32_EnableFlowControl(void);
 
+int ESP32_SendCommand(const char *command, uint32_t timeout_ms);
+
+int ESP32_SendCommandDebug(const char *command, uint32_t timeout_ms);
+
 int ESP32_WaitForOK(void);
 
 int ESP32_TestAT(void);

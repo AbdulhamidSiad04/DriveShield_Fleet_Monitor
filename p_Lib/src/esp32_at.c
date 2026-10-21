@@ -1,6 +1,7 @@
 #include "esp32_at.h"
 #include "gpio.h"
 #include "timer.h"
+#include "string.h"
 volatile uint32_t esp3_status_after_test;
 volatile uint32_t esp3_clock_source;
 volatile uint32_t esp3_system_clock;
@@ -240,7 +241,7 @@ int ESP32_EnableFlowControl(void)
       }
     }
   }
-
+  return 0;
 }
 
 int ESP32_TestAT(void)
@@ -474,4 +475,230 @@ void ESP32_AT_Test(void)
         UART_TxStr(USART2,
                    "\r\n[CAPTURE COMPLETE]\r\n");
     }
+}
+
+
+int ESP32_SendCommand(const char *command, uint32_t timeout_ms)
+{
+  char line[64];
+  uint8_t index = 0;
+
+  // Clear previous USART receive errors
+  USART1->ICR = USART_ICR_ORECF |
+                USART_ICR_FECF  |
+                USART_ICR_NECF  |
+                USART_ICR_PECF;
+
+  //Discard any leftover received bytes
+  while(USART1->ISR & USART_ISR_RXNE_RXFNE)
+  {
+    (void)USART1->RDR;
+  }
+
+  //Send AT commamd, followed by CR+LF(as the esp32-at recognize these ch as end of an AT command.
+  UART_TxStr(USART1, command);
+  UART_TxStr(USART1, "\r\n");
+
+  //wait untill transmission is complete
+  while(!(USART1->ISR & USART_ISR_TC));
+
+  //Timer-based response output
+  //Reason :
+  /*
+  What if the esp32 disconnects and crashes. or the command is invalid 
+  or the intialization takes longer than expected.
+  Might happen that esp32 never sends a response.
+
+  using while (!(USART1->ISR & USART_ISR_RXNE_RXFNE)) is just traping stm32
+  Thats why a timer based response out put is necessary
+  */
+  while(timeout_ms > 0)
+  {
+    /*
+    limiting each waiting period to max of 50ms because At 1MHz 
+    the Tim3 (16 bit counter does not wrap before comlpleting its one measurement (0-65535)
+    max it could go before wrapping 65.536ms
+    */
+    uint32_t window = (timeout_ms > 50) ? 50: timeout_ms;
+
+    TIM3->CNT = 0;
+
+    while(TIM3->CNT < window *1000U) //*1000 is just converion from ms to us
+    {
+      //Continuous polling of USART1 Interrupt and Status Register
+      uint32_t status = USART1->ISR;
+
+      //Check for USART RECEIVE ERRORS
+      if (status & (USART_ISR_ORE | // Check Overrun Error.
+                        USART_ISR_FE  | // Check Framing Error.
+                        USART_ISR_NE  | // Check Noise Error.
+                        USART_ISR_PE))  // Check Parity Error.
+     {
+        //Discard an received data present while an error
+        if(status & USART_ISR_RXNE_RXFNE)
+        {
+          (void)USART1->RDR;
+        }
+        USART1->ICR = USART_ICR_ORECF | // Clear Overrun Error.
+                              USART_ICR_FECF  | // Clear Framing Error.
+                              USART_ICR_NECF  | // Clear Noise Error.
+                              USART_ICR_PECF;   // Clear Parity Error.
+
+                index = 0; // Discard the partially collected response line.
+
+                continue;
+      
+     }
+     //read the successfully received ch
+     if(status & USART_ISR_RXNE_RXFNE)
+     {
+      char received = (char)USART1->RDR;
+      
+      //Ignore the carriage returns
+      if(received == '\r')
+      {
+        continue;
+      }
+      if(received == '\n') //leed line ch marks the end of the current line
+      {
+        //terminate the collected chars
+        line[index] = '\0';
+
+        if(strcmp(line, "OK") == 0)
+        {
+          return 1;
+        }
+        if(strcmp(line, "ERROR") == 0)
+        {
+          return 0;
+        }
+        //If not those 2, it can be anything
+        index = 0;
+      }
+      else if (index < sizeof(line)-1) //Ensuring there is space for that '\0'
+      {
+        line[index++] = received;
+      } 
+
+     }
+
+    }
+    //update the time window
+    timeout_ms -=window;
+    
+  }
+  return 0;//No error or oK received in the timewindow. failure
+
+}
+
+
+
+int ESP32_SendCommandDebug(const char *command, uint32_t timeout_ms)
+{
+    // Store the raw ESP32 response for later printing
+    static char response[4096];
+    char line[64];
+
+    uint16_t count = 0;
+    uint8_t index = 0;
+
+    // -1 = waiting, 0 = ERROR, 1 = OK
+    int result = -1;
+
+    // Clear USART1 receive errors
+    USART1->ICR = USART_ICR_ORECF |
+                  USART_ICR_FECF  |
+                  USART_ICR_NECF  |
+                  USART_ICR_PECF;
+
+    // Discard old unread bytes
+    while (USART1->ISR & USART_ISR_RXNE_RXFNE)
+    {
+        (void)USART1->RDR;
+    }
+
+    // Send command and terminate with CR+LF
+    UART_TxStr(USART1, command);
+    UART_TxStr(USART1, "\r\n");
+
+    // Wait for transmission complete
+    while (!(USART1->ISR & USART_ISR_TC));
+
+    // Receive until OK, ERROR, or timeout
+    while (timeout_ms > 0 && result == -1)
+    {
+        uint32_t window = (timeout_ms > 50) ? 50 : timeout_ms;
+
+        TIM3->CNT = 0;
+
+        while (TIM3->CNT < window * 1000U && result == -1)
+        {
+            uint32_t status = USART1->ISR;
+
+            // Discard errored characters
+            if (status & (USART_ISR_ORE |
+                          USART_ISR_FE  |
+                          USART_ISR_NE  |
+                          USART_ISR_PE))
+            {
+                if (status & USART_ISR_RXNE_RXFNE)
+                    (void)USART1->RDR;
+
+                USART1->ICR = USART_ICR_ORECF |
+                              USART_ICR_FECF  |
+                              USART_ICR_NECF  |
+                              USART_ICR_PECF;
+                index = 0;
+                continue;
+            }
+
+            if (status & USART_ISR_RXNE_RXFNE)
+            {
+                char received = (char)USART1->RDR;
+
+                // Save received data without printing yet
+                if (count < sizeof(response) - 1)
+                {
+                    response[count++] = received;
+                }
+
+                // Build complete lines for OK/ERROR detection
+                if (received == '\r')
+                    continue;
+
+                if (received == '\n')
+                {
+                    line[index] = '\0';
+
+                    if (strcmp(line, "OK") == 0)
+                        result = 1;
+                    else if (strcmp(line, "ERROR") == 0)
+                        result = 0;
+
+                    index = 0;
+                }
+                else if (index < sizeof(line) - 1)
+                {
+                    line[index++] = received;
+                }
+            }
+        }
+
+        timeout_ms -= window;
+    }
+
+    // Convert stored characters into a C string
+    response[count] = '\0';
+
+    // Print only after the high-speed reception has ended
+    UART_TxStr(USART2, "\r\n--- ESP32 Response ---\r\n");
+    UART_TxStr(USART2, response);
+
+    if (result == -1)
+        UART_TxStr(USART2, "\r\n[RESPONSE TIMEOUT]\r\n");
+
+    if (count == sizeof(response) - 1)
+        UART_TxStr(USART2, "\r\n[CAPTURE BUFFER FULL]\r\n");
+
+    return (result == 1);
 }
