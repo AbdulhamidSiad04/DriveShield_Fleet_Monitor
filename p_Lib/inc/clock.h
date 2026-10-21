@@ -82,5 +82,5 @@ typedef enum PllRangeTypedef__
 
   void Clock_InitPll(PllRange pllRange);
   void Clock_EnableOutput(MCO_Select mcoSel, MCO_Div mcoDiv);
-  void Clock_LSE_Init();
+  void Clock_LSE_Init(void);
   #endif /* CLOCK_H */

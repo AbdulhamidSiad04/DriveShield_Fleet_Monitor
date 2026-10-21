@@ -1,0 +1,77 @@
+<!DOCTYPE CrossStudio_Project_File>
+<solution Name="FDCAN_LIBTEST" target="8" version="2">
+  <configuration
+    Name="Debug"
+    c_preprocessor_definitions="DEBUG"
+    gcc_debugging_level="Level 3"
+    gcc_omit_frame_pointer="Yes"
+    gcc_optimization_level="None" />
+  <configuration
+    Name="Release"
+    c_preprocessor_definitions="NDEBUG"
+    gcc_debugging_level="Level 2"
+    gcc_omit_frame_pointer="Yes"
+    gcc_optimization_level="Level 2 balanced" />
+  <project Name="FDCAN_LIBTEST">
+    <configuration
+      LIBRARY_IO_TYPE="RTT"
+      Name="Common"
+      Target="STM32G0B1RETx"
+      arm_architecture="v6M"
+      arm_compiler_variant="SEGGER"
+      arm_core_type="Cortex-M0+"
+      arm_endian="Little"
+      arm_fp_abi="Soft"
+      arm_fpu_type="None"
+      arm_linker_heap_size="1024"
+      arm_linker_process_stack_size="0"
+      arm_linker_stack_size="2048"
+      arm_linker_variant="SEGGER"
+      arm_simulator_memory_simulation_parameter="ROM;0x08000000;0x00080000;RAM;0x20000000;0x00024000"
+      arm_target_device_name="STM32G0B1RE"
+      c_preprocessor_definitions="ARM_MATH_CM0PLUS;STM32G0B1xx;__STM32G0B1_SUBFAMILY;__STM32G0XX_FAMILY;__NO_FPU_ENABLE"
+      c_user_include_directories="$(ProjectDir)/CMSIS_5/CMSIS/Core/Include;$(ProjectDir)/STM32G0xx/Device/Include"
+      debug_register_definition_file="$(ProjectDir)/STM32G0B1_Registers.xml"
+      debug_stack_pointer_start="__stack_end__"
+      debug_start_from_entry_point_symbol="Yes"
+      debug_target_connection="J-Link"
+      gcc_entry_point="Reset_Handler"
+      link_linker_script_file="$(ProjectDir)/STM32G0xx_Flash.icf"
+      linker_memory_map_file="$(ProjectDir)/STM32G0B1RETx_MemoryMap.xml"
+      macros="DeviceHeaderFile=$(PackagesDir)/STM32G0xx/Device/Include/stm32g0xx.h;DeviceSystemFile=$(PackagesDir)/STM32G0xx/Device/Source/system_stm32g0xx.c;DeviceVectorsFile=$(PackagesDir)/STM32G0xx/Source/stm32g0b1xx_Vectors.s;DeviceFamily=STM32G0xx;DeviceSubFamily=STM32G0B1;Target=STM32G0B1RETx"
+      project_directory=""
+      project_type="Executable" />
+    <configuration
+      Name="Debug"
+      c_user_include_directories="$(ProjectDir)/../Lib/inc" />
+    <folder Name="CMSIS Files">
+      <file file_name="STM32G0xx/Device/Include/stm32g0xx.h" />
+      <file file_name="STM32G0xx/Device/Source/system_stm32g0xx.c">
+        <configuration
+          Name="Common"
+          default_code_section=".init"
+          default_const_section=".init_rodata" />
+      </file>
+    </folder>
+    <folder Name="Script Files">
+      <file file_name="STM32G0xx/Scripts/STM32G0xx_Target.js">
+        <configuration Name="Common" file_type="Reset Script" />
+      </file>
+    </folder>
+    <folder Name="Source Files">
+      <configuration Name="Common" filter="c;cpp;cxx;cc;h;s;asm;inc" />
+      <file file_name="../Lib/src/clock.c" />
+      <file file_name="../Lib/src/fdcan_driver.c" />
+      <file file_name="../Lib/src/gpio.c" />
+      <file file_name="main.c" />
+      <file file_name="../Lib/src/timer.c" />
+    </folder>
+    <folder Name="System Files">
+      <file file_name="SEGGER_THUMB_Startup.s" />
+      <file file_name="STM32G0xx/Source/stm32g0b1xx_Vectors.s">
+        <configuration Name="Common" file_type="Assembly" />
+      </file>
+      <file file_name="STM32G0xx/Source/STM32G0xx_Startup.s" />
+    </folder>
+  </project>
+</solution>

@@ -3,11 +3,9 @@
 #include "gpio.h"
 
 // Global telemetry variables
-volatile uint32_t vehicle_rpm = 0;
-volatile uint32_t vehicle_speed_kmh = 0;
 
 // STM32G0B1 FDCAN Message RAM Base Address
-#define FDCAN_MSG_RAM_BASE 0x4000B400UL 
+#define FDCAN_MSG_RAM_BASE  (SRAMCAN_BASE + 0x350UL)
 
 // Hardcoded STM32G0 Message RAM Offsets
 #define FILTER_OFFSET  0x0000 // Standard Filters fixed at 0x0000
@@ -36,7 +34,7 @@ void FDCAN_Transmit(CAN_Frame_t *frame)
     txElement[3] = (frame->Data[7] << 24) | (frame->Data[6] << 16) | (frame->Data[5] << 8) | frame->Data[4];
 
     // Trigger Transmission for Buffer 0
-    FDCAN1->TXBAR = (1 << 0);
+    FDCAN2->TXBAR = (1 << 0);
 }
 
 //Extract the raw 32-bit words from the Message Ram get back into the struck.
@@ -45,7 +43,7 @@ void FDCAN_Transmit(CAN_Frame_t *frame)
 void FDCAN_Read_RxFIFO0(CAN_Frame_t *frame)
 {
     // Read the get index from FDCAN_RXF0S
-    uint8_t getIndex = (FDCAN1->RXF0S >> 8) & 0x3F;
+    uint8_t getIndex = (FDCAN2->RXF0S >> 8) & 0x3F;
 
     uint32_t *ramBase = (uint32_t *)FDCAN_MSG_RAM_BASE;
     
@@ -70,45 +68,45 @@ void FDCAN_Read_RxFIFO0(CAN_Frame_t *frame)
     frame->Data[7] = (rxElement[3] >> 24) & 0xFF;
 
     // Acknowledge the FIFO read
-    FDCAN1->RXF0A = getIndex;
+    FDCAN2->RXF0A = getIndex;
 }
 //This function enables the clocks for GPIOD and FDCAN peripheral,
 //routes PD12 and PD13 to their FDCAN AFs(AF3), and configures the FDCAN_CCR register
 //to lock the controller into Classical CAN 2.0 mode.
 void FDCAN_Init(void)
 {
-    // Enable Clocks for GPIOD and FDCAN
-    RCC->IOPENR |= RCC_IOPENR_GPIODEN;
+    // Enable Clocks for GPIOB and FDCAN
+    RCC->IOPENR |= RCC_IOPENR_GPIOBEN;
     RCC->APBENR1 |= RCC_APBENR1_FDCANEN; 
 
-    // PD12 and PD13 as AF3
-    GPIO_InitAlternateF(GPIOD, 12, 3);
-    GPIO_InitAlternateF(GPIOD, 13, 3);
+    // PB12 and PB13 as AF3
+    GPIO_InitAlternateF(GPIOB, 12, 3);
+    GPIO_InitAlternateF(GPIOB, 13, 3);
 
     // Enter Initialization Mode
-    FDCAN1->CCCR |= FDCAN_CCCR_INIT;
+    FDCAN2->CCCR |= FDCAN_CCCR_INIT;
     
     // Wait until hardware acknowledges INIT mode
-    while ((FDCAN1->CCCR & FDCAN_CCCR_INIT) == 0);
+    while ((FDCAN2->CCCR & FDCAN_CCCR_INIT) == 0);
 
     // Enable Configuration Change
-    FDCAN1->CCCR |= FDCAN_CCCR_CCE;
+    FDCAN2->CCCR |= FDCAN_CCCR_CCE;
 
     // Enforce Classical CAN 2.0 Mode for OBD-II
-    FDCAN1->CCCR &= ~FDCAN_CCCR_FDOE; // Clear FD Operation Enable
-    FDCAN1->CCCR &= ~FDCAN_CCCR_BRSE; // Clear Bit Rate Switch Enable 
+    FDCAN2->CCCR &= ~FDCAN_CCCR_FDOE; // Clear FD Operation Enable
+    FDCAN2->CCCR &= ~FDCAN_CCCR_BRSE; // Clear Bit Rate Switch Enable 
 
     // --- RESTORED: Configure Message RAM Allocation ---
-    FDCAN1->RXGFC = (2UL << FDCAN_RXGFC_ANFE_Pos) | // Reject non-matching Extended
+    FDCAN2->RXGFC = (2UL << FDCAN_RXGFC_ANFE_Pos) | // Reject non-matching Extended
                     (2UL << FDCAN_RXGFC_ANFS_Pos) | // Reject non-matching Standard
                     (1UL << FDCAN_RXGFC_LSS_Pos);   // Use 1 Standard Filter        
     
     // Set Rx FIFO 0 Start Address and Size (4 elements is plenty)
-    //FDCAN1->RXF0C = (RXFIFO0_OFFSET << FDCAN_RXF0C_F0SA_Pos) | 
+    //FDCAN2->RXF0C = (RXFIFO0_OFFSET << FDCAN_RXF0C_F0SA_Pos) | 
    //                 (4UL << FDCAN_RXF0C_F0S_Pos);          
 
     // Set Tx Buffer Start Address
-    //FDCAN1->TXBC = (TXBUF_OFFSET << FDCAN_TXBC_TBSA_Pos); 
+    //FDCAN2->TXBC = (TXBUF_OFFSET << FDCAN_TXBC_TBSA_Pos); 
 
     
     
@@ -149,19 +147,19 @@ void FDCAN_Enable_Loopback(void)
     //Note, FDCAN must be in INIT and CCE mode
 
     //Unlock the TEST register
-    FDCAN1->CCCR |= FDCAN_CCCR_TEST;
+    FDCAN2->CCCR |= FDCAN_CCCR_TEST;
 
     //Activate Loop Back Mode
-    FDCAN1->TEST |= FDCAN_TEST_LBCK;
+    FDCAN2->TEST |= FDCAN_TEST_LBCK;
 
     //Disconnects physical RX pin, routing TX to RX internally
-    FDCAN1->CCCR |= FDCAN_CCCR_MON;
+    FDCAN2->CCCR |= FDCAN_CCCR_MON;
 
     //Exit Init Mode to start the Controller
-    FDCAN1->CCCR &= ~FDCAN_CCCR_INIT;
+    FDCAN2->CCCR &= ~FDCAN_CCCR_INIT;
 
     //Wait for hardware to synchronize to the bus
-    while((FDCAN1->CCCR & FDCAN_CCCR_INIT) != 0);
+    while((FDCAN2->CCCR & FDCAN_CCCR_INIT) != 0);
 }
 
 //CAN bust network generally works at 500kbps 
@@ -174,10 +172,10 @@ void FDCAN_SetBaudRate(void)
     //Can networks, highly reliable bit length is 16 TQ per bit.
     //To get 16TQ out of 128 clock cycles = 128 / 16 => 8 clock cycles per TQ and that is what we write to the PRESCALER
     //Clear the existing NBTP (Nominal Bit Timing & Prescaler) register
-    FDCAN1->NBTP = 0;
+    FDCAN2->NBTP = 0;
 
     //Prescaler(NBRP); 8-1 = 7 
-    FDCAN1->NBTP |= (7UL << FDCAN_NBTP_NBRP_Pos);
+    FDCAN2->NBTP |= (7UL << FDCAN_NBTP_NBRP_Pos);
 
     //The hardware divides these 16TQ into three distinct segments to determince exactly when to 'read' the voltage on the wire.
     //Sync Segment = Always 1TQ.
@@ -185,10 +183,10 @@ void FDCAN_SetBaudRate(void)
     //OBD-II networks typically wait to sample the bit until about the 80% mark to ensure the voltage has settled.
 
     //Time Segment 1 (NTSEG1) : 12- 1 = 11 ( time before the read happens)
-    FDCAN1->NBTP |= (11UL << FDCAN_NBTP_NTSEG1_Pos);
+    FDCAN2->NBTP |= (11UL << FDCAN_NBTP_NTSEG1_Pos);
 
     // Time Segment 2 (NTSEG2): 3 - 1 = 2 (time after the read happens)
-    FDCAN1->NBTP |= (2UL << FDCAN_NBTP_NTSEG2_Pos);
+    FDCAN2->NBTP |= (2UL << FDCAN_NBTP_NTSEG2_Pos);
 
     //Your STM32 clock and the car ECU's clock are never perfectly identical;
     //one will drift slightly due to temperature or manufacturing tolerances. 
@@ -196,14 +194,15 @@ void FDCAN_SetBaudRate(void)
     //We set this to 3 TQ (written as 2), which gives the controller plenty of flexibility to absorb clock drift.
    
     // Sync Jump Width (NSJW): 3 - 1 = 2 (Allows the clock to flex by 3 TQ to stay in sync)
-    FDCAN1->NBTP |= (2UL << FDCAN_NBTP_NSJW_Pos);
+    FDCAN2->NBTP |= (2UL << FDCAN_NBTP_NSJW_Pos);
 
 }
 
 void FDCAN_SetStandardFilter(uint16_t filter_id)
 {
     //Cast the physical message ram address for the filter to 32-bit pointer
-    volatile uint32_t *filterRAM = (volatile uint32_t *)(SRAMCAN_BASE + (FILTER_OFFSET * 4));
+    //volatile uint32_t *filterRAM = (volatile uint32_t *)(SRAMCAN_BASE + (FILTER_OFFSET * 4));
+    volatile uint32_t *filterRAM = (volatile uint32_t *)(FDCAN_MSG_RAM_BASE + (FILTER_OFFSET * 4));
     //Constuct the 32-bit Filter Element Word
     uint32_t filterElement = 0;
 
@@ -240,13 +239,13 @@ void FDCAN_SetStandardFilter(uint16_t filter_id)
 void FDCAN_Interrupt_Config(void)
 {
     //Enable Rx FIFO 0 New Message Interrupt
-    FDCAN1->IE |= (1UL << 0); //IE = Interrupt Register
+    FDCAN2->IE |= (1UL << 0); //IE = Interrupt Register
 
     //Route to Interrupt Line 0 (EINT0)
-    FDCAN1->ILS &= ~(1UL << 0); //ILS = Interrupt Line  Select Register 
+    FDCAN2->ILS &= ~(1UL << 0); //ILS = Interrupt Line  Select Register 
 
     //Enable Interrupt Line 0
-    FDCAN1->ILE |= (1UL << 0);  //ILE = Interrupt Line Enable Register
+    FDCAN2->ILE |= (1UL << 0);  //ILE = Interrupt Line Enable Register
 
     //Enable in Cotex-M0+ NVIC
     NVIC_EnableIRQ(TIM16_FDCAN_IT0_IRQn);
@@ -255,7 +254,7 @@ void FDCAN_Interrupt_Config(void)
 void TIM16_FDCAN_IT0_IRQHandler(void)
 {
     //if interrupt caused by Rx FIFO 0
-    if(FDCAN1->IR & (1UL << 0))
+    if(FDCAN2->IR & (1UL << 0))
     {
         CAN_Frame_t rxFrame;
         FDCAN_Read_RxFIFO0(&rxFrame); //Extract the frame
@@ -264,7 +263,7 @@ void TIM16_FDCAN_IT0_IRQHandler(void)
         OBD2_ParseResponse(&rxFrame);
 
         //Clear the interrup flag
-        FDCAN1->IR = (1UL << 0);
+        FDCAN2->IR = (1UL << 0);
 
     }
 }
@@ -284,33 +283,64 @@ void OBD2_RequestPID(uint8_t pid)
     txFrame.Data[5] = 0x00;
     txFrame.Data[6] = 0x00;
     txFrame.Data[7] = 0x00;
+
+    FDCAN_Transmit(&txFrame);
 }
 
 
 
+// Add to the top of fdcan_driver.c
+volatile OBD2_Telemetry_t vehicleData = {0}; // Initialize all to 0
+
 void OBD2_ParseResponse(CAN_Frame_t *frame)
 {
-    //Verify it is an ECU response (0x7E8) for Mode 01 (0x41)
+    // Verify it is an ECU response (0x7E8) for Mode 01 (0x41)
     if(frame->Identifier == 0x7E8 && frame->Data[1] == 0x41)
     {
         uint8_t pid = frame->Data[2];
         
-        if(pid == 0x0C)
+        switch(pid)
         {
-            //RPM formula: ((A * 256 ) + B) / 4
-            vehicle_rpm = ((frame->Data[3] << 8) | frame->Data[4]) / 4; 
-        }
-        else if(pid == 0x0D)
-        {
-            vehicle_speed_kmh = frame->Data[3]+1;
+            case 0x0C: // RPM
+                // RPM formula: ((A * 256 ) + B) / 4
+                vehicleData.EngineRPM = ((frame->Data[3] << 8) | frame->Data[4]) / 4; 
+                break;
+                
+            case 0x0D: // Vehicle Speed
+                // Speed formula: A
+                vehicleData.Speed_kmh = frame->Data[3];
+                break;
+                
+            case 0x04: // Calculated Engine Load (if you add it to the simulation)
+                // Load formula: (A * 100) / 255
+                vehicleData.EngineLoad_pct = (frame->Data[3] * 100) / 255;
+                break;
+                
+            case 0x05: // Engine Coolant Temperature
+                // Temp formula: A - 40
+                vehicleData.CoolantTemp_C = frame->Data[3] - 40;
+                break;
         }
     }
 }
 
-uint32_t OBD2_GetRPM(void) { 
-    return vehicle_rpm; 
+uint32_t OBD2_GetRPM(void)
+{
+    return vehicleData.EngineRPM;
 }
 
-uint32_t OBD2_GetSpeed(void) { 
-    return vehicle_speed_kmh;
+uint32_t OBD2_GetSpeed(void)
+{
+    return vehicleData.Speed_kmh;
+}
+void FDCAN_Start(void)
+{
+    // Ensure test mode and bus monitoring are turned OFF
+    FDCAN2->CCCR &= ~FDCAN_CCCR_TEST;
+    FDCAN2->CCCR &= ~FDCAN_CCCR_MON;
+    FDCAN2->TEST &= ~FDCAN_TEST_LBCK;
+
+    // Leave Initialization mode to connect to the physical bus
+    FDCAN2->CCCR &= ~FDCAN_CCCR_INIT;
+    while ((FDCAN2->CCCR & FDCAN_CCCR_INIT) != 0);
 }

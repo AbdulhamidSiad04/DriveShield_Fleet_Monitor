@@ -1,6 +1,5 @@
 # include <stdint.h>
-#ifndef FDCAN_DRIVER_H
-#define FDCAN_DRIVER_H
+
 typedef struct 
 {
     uint32_t Identifier; //11 bit CAN ID 
@@ -33,4 +32,3 @@ void OBD2_ParseResponse(CAN_Frame_t *frame);
 uint32_t OBD2_GetRPM(void);
 uint32_t OBD2_GetSpeed(void);
 void FDCAN_Start(void);
-#endif

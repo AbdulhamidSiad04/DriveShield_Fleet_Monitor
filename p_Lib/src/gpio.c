@@ -153,16 +153,7 @@ void GPIO_InitAlternateF(GPIO_TypeDef* pPort, uint16_t PinNumber, uint16_t AF_Va
     }
    // pPort->OSPEEDR |= (3U << (PinNumber * 2));
 }
-void delay_ms(volatile uint32_t ms)
-{
-    
-    //ms *= 1600; 
-    //ms *= 1900;
-    //ms *= 1850;
-    //ms *= 1840;
-    ms *= 1779.8;
-    while (ms--);
-}
+
 
 void GPIO_InitInputPullUp(GPIO_TypeDef *pPort, uint16_t PinNumber)
 {

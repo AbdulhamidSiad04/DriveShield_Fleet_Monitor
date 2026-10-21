@@ -85,9 +85,7 @@ typedef enum GPIO_IO_PullModeTypedef__
   /// @param AF_Value The alternate function value (0-15)
   void GPIO_InitAlternateF(GPIO_TypeDef*, uint16_t, uint16_t);
 
-  /// @brief Time delay function
-  /// @param ms time to delay in milliseconds
-  void delay_ms(volatile uint32_t ms);
+
 
   void GPIO_InitInputPullUp(GPIO_TypeDef* pPort, uint16_t PinNumber);
 

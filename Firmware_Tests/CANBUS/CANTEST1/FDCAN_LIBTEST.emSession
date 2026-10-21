@@ -1,0 +1,79 @@
+<!DOCTYPE CrossStudio_Session_File>
+<session>
+ <Bookmarks/>
+ <Breakpoints groups="Breakpoints" active_group="Breakpoints">
+  <BreakpointListItem trigger="" line="261" counter="0" hardwareBreakpoint="" isFunctionBreakpoint="false" action="" expression="" stopAll="false" group="Breakpoints" type="Breakpoint" state="2" filename="../Lib/src/fdcan_driver.c" useHWbreakpoint="false"/>
+  <BreakpointListItem trigger="" line="264" counter="0" hardwareBreakpoint="" isFunctionBreakpoint="false" action="" expression="" stopAll="false" group="Breakpoints" type="Breakpoint" state="2" filename="../Lib/src/fdcan_driver.c" useHWbreakpoint="false"/>
+  <BreakpointListItem trigger="" line="301" counter="0" hardwareBreakpoint="" isFunctionBreakpoint="false" action="" expression="" stopAll="false" group="Breakpoints" type="Breakpoint" state="2" filename="../Lib/src/fdcan_driver.c" useHWbreakpoint="false"/>
+  <BreakpointListItem trigger="" line="34" counter="0" hardwareBreakpoint="" isFunctionBreakpoint="false" action="" expression="" stopAll="false" group="Breakpoints" type="Breakpoint" state="2" filename="main.c" useHWbreakpoint="false"/>
+  <Exceptions set="HardFault"/>
+ </Breakpoints>
+ <ExecutionProfileWindow/>
+ <FrameBuffer>
+  <FrameBufferWindow width="0" keepAspectRatio="0" zoomToFitWindow="0" showGrid="0" addressSpace="" format="0" height="0" autoEvaluate="0" scaleFactor="1" refreshPeriod="0" name="FDCAN_LIBTEST_Debug" addressText="" accessByDisplayWidth="0"/>
+ </FrameBuffer>
+ <Memory1>
+  <MemoryWindow addressSpace="" dataSize="1" autoEvaluate="0" viewMode="0" viewType="4" addressOrder="0" columnsText="" refreshPeriod="0" name="FDCAN_LIBTEST_Debug" sizeText="sizeof(rxFrame)" addressText="&amp;rxFrame"/>
+ </Memory1>
+ <Memory2>
+  <MemoryWindow addressSpace="" dataSize="1" autoEvaluate="0" viewMode="0" viewType="4" addressOrder="0" columnsText="" refreshPeriod="0" name="FDCAN_LIBTEST_Debug" sizeText="" addressText=""/>
+ </Memory2>
+ <Memory3>
+  <MemoryWindow addressSpace="" dataSize="1" autoEvaluate="0" viewMode="0" viewType="4" addressOrder="0" columnsText="" refreshPeriod="0" name="FDCAN_LIBTEST_Debug" sizeText="" addressText=""/>
+ </Memory3>
+ <Memory4>
+  <MemoryWindow addressSpace="" dataSize="1" autoEvaluate="0" viewMode="0" viewType="4" addressOrder="0" columnsText="" refreshPeriod="0" name="FDCAN_LIBTEST_Debug" sizeText="" addressText=""/>
+ </Memory4>
+ <Project>
+  <ProjectSessionItem path="FDCAN_LIBTEST"/>
+  <ProjectSessionItem path="FDCAN_LIBTEST;FDCAN_LIBTEST"/>
+  <ProjectSessionItem path="FDCAN_LIBTEST;FDCAN_LIBTEST;Source Files"/>
+  <ProjectSessionItem path="FDCAN_LIBTEST;FDCAN_LIBTEST;System Files"/>
+ </Project>
+ <Register1>
+  <RegisterWindow invisibleNodes="" visibleNodes="FDCAN1/FDCAN_CREL;FDCAN1/FDCAN_ENDN;FDCAN1/FDCAN_DBTP;FDCAN1/FDCAN_TEST;FDCAN1/FDCAN_RWD;FDCAN1/FDCAN_CCCR;FDCAN1/FDCAN_NBTP;FDCAN1/FDCAN_TSCC;FDCAN1/FDCAN_TSCV;FDCAN1/FDCAN_TOCC;FDCAN1/FDCAN_TOCV;FDCAN1/FDCAN_ECR;FDCAN1/FDCAN_PSR;FDCAN1/FDCAN_TDCR;FDCAN1/FDCAN_IR;FDCAN1/FDCAN_IE;FDCAN1/FDCAN_ILS;FDCAN1/FDCAN_ILE;FDCAN1/FDCAN_RXGFC;FDCAN1/FDCAN_XIDAM;FDCAN1/FDCAN_HPMS;FDCAN1/FDCAN_RXF0S;FDCAN1/FDCAN_RXF0A;FDCAN1/FDCAN_RXF1S;FDCAN1/FDCAN_RXF1A;FDCAN1/FDCAN_TXBC;FDCAN1/FDCAN_TXFQS;FDCAN1/FDCAN_TXBRP;FDCAN1/FDCAN_TXBAR;FDCAN1/FDCAN_TXBCR;FDCAN1/FDCAN_TXBTO;FDCAN1/FDCAN_TXBCF;FDCAN1/FDCAN_TXBTIE;FDCAN1/FDCAN_TXBCIE;FDCAN1/FDCAN_TXEFS;FDCAN1/FDCAN_TXEFA;FDCAN1/FDCAN_CKDIV" binaryNodes="" asciiNodes="" openNodes="FDCAN1" name="FDCAN_LIBTEST_Debug" decimalNodes="" octalNodes="" unsignedNodes=""/>
+ </Register1>
+ <Register2>
+  <RegisterWindow invisibleNodes="" visibleNodes="CPU - Current Context/r0;CPU - Current Context/r1;CPU - Current Context/r2;CPU - Current Context/r3;CPU - Current Context/r4;CPU - Current Context/r5;CPU - Current Context/r6;CPU - Current Context/r7;CPU - Current Context/r8;CPU - Current Context/r9;CPU - Current Context/r10;CPU - Current Context/r11;CPU - Current Context/r12;CPU - Current Context/sp(r13);CPU - Current Context/lr(r14);CPU - Current Context/pc(r15);CPU - Current Context/apsr;CPU/r0;CPU/r1;CPU/r2;CPU/r3;CPU/r4;CPU/r5;CPU/r6;CPU/r7;CPU/r8;CPU/r9;CPU/r10;CPU/r11;CPU/r12;CPU/sp(r13);CPU/lr(r14);CPU/pc(r15);CPU/xpsr;CPU/MSP;CPU/PSP;CPU/PRIMASK;CPU/CONTROL;CPU/internal" binaryNodes="" asciiNodes="" openNodes="CPU - Current Context" name="FDCAN_LIBTEST_Debug" decimalNodes="" octalNodes="" unsignedNodes=""/>
+ </Register2>
+ <Register3>
+  <RegisterWindow invisibleNodes="" visibleNodes="CPU - Current Context/r0;CPU - Current Context/r1;CPU - Current Context/r2;CPU - Current Context/r3;CPU - Current Context/r4;CPU - Current Context/r5;CPU - Current Context/r6;CPU - Current Context/r7;CPU - Current Context/r8;CPU - Current Context/r9;CPU - Current Context/r10;CPU - Current Context/r11;CPU - Current Context/r12;CPU - Current Context/sp(r13);CPU - Current Context/lr(r14);CPU - Current Context/pc(r15);CPU - Current Context/apsr;CPU/r0;CPU/r1;CPU/r2;CPU/r3;CPU/r4;CPU/r5;CPU/r6;CPU/r7;CPU/r8;CPU/r9;CPU/r10;CPU/r11;CPU/r12;CPU/sp(r13);CPU/lr(r14);CPU/pc(r15);CPU/xpsr;CPU/MSP;CPU/PSP;CPU/PRIMASK;CPU/CONTROL;CPU/internal" binaryNodes="" asciiNodes="" openNodes="CPU - Current Context" name="FDCAN_LIBTEST_Debug" decimalNodes="" octalNodes="" unsignedNodes=""/>
+ </Register3>
+ <Register4>
+  <RegisterWindow invisibleNodes="" visibleNodes="CPU - Current Context/r0;CPU - Current Context/r1;CPU - Current Context/r2;CPU - Current Context/r3;CPU - Current Context/r4;CPU - Current Context/r5;CPU - Current Context/r6;CPU - Current Context/r7;CPU - Current Context/r8;CPU - Current Context/r9;CPU - Current Context/r10;CPU - Current Context/r11;CPU - Current Context/r12;CPU - Current Context/sp(r13);CPU - Current Context/lr(r14);CPU - Current Context/pc(r15);CPU - Current Context/apsr;CPU/r0;CPU/r1;CPU/r2;CPU/r3;CPU/r4;CPU/r5;CPU/r6;CPU/r7;CPU/r8;CPU/r9;CPU/r10;CPU/r11;CPU/r12;CPU/sp(r13);CPU/lr(r14);CPU/pc(r15);CPU/xpsr;CPU/MSP;CPU/PSP;CPU/PRIMASK;CPU/CONTROL;CPU/internal" binaryNodes="" asciiNodes="" openNodes="CPU - Current Context" name="FDCAN_LIBTEST_Debug" decimalNodes="" octalNodes="" unsignedNodes=""/>
+ </Register4>
+ <Threads>
+  <ThreadsWindow showLists=""/>
+ </Threads>
+ <TraceWindow>
+  <Trace enabled="Yes"/>
+ </TraceWindow>
+ <Watch1>
+  <Watches active="1" update="Twice a Second">
+   <Watchpoint expression="vehicle_rpm" name="vehicle_rpm" radix="-1" linenumber="0" filename="../CANTEST1"/>
+   <Watchpoint expression="&amp;rxFrame" name="&amp;rxFrame" radix="-1" linenumber="264" filename="../Lib/src/fdcan_driver.c"/>
+   <Watchpoint expression="rxFrame" name="rxFrame" radix="16" linenumber="260" filename="../Lib/src/fdcan_driver.c"/>
+   <Watchpoint expression="vehicle_speed_kmh" name="vehicle_speed_kmh" radix="-1" linenumber="0" filename=""/>
+  </Watches>
+ </Watch1>
+ <Watch2>
+  <Watches active="0" update="Never"/>
+ </Watch2>
+ <Watch3>
+  <Watches active="0" update="Never"/>
+ </Watch3>
+ <Watch4>
+  <Watches active="0" update="Never"/>
+ </Watch4>
+ <Files>
+  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="39" useTextEdit="1" path="main.c" left="0" selected="1" top="5" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="300" useTextEdit="1" path="../Lib/src/fdcan_driver.c" left="0" top="284" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="14" y="5" useTextEdit="1" path="../Lib/inc/fdcan_driver.h" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../Lib/inc/gpio.h" left="0" top="128" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="438" useTextEdit="1" path="../Lib/src/gpio.c" left="0" top="408" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="11156" useTextEdit="1" path="STM32G0xx/Device/Include/stm32g0b1xx.h" left="0" top="11126" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="229" useTextEdit="1" path="STM32G0xx/Source/STM32G0xx_Startup.s" left="0" top="213" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="5" y="17" useTextEdit="1" path="../Lib/src/clock.c" left="0" top="0" codecName="Default"/>
+ </Files>
+ <EMStudioWindow activeProject="FDCAN_LIBTEST" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="F:/CNT/Term-4/Capstone/Stm32/Lib/src" debugSearchPath="" autoConnectCapabilities="3199"/>
+</session>
