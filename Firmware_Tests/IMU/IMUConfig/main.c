@@ -1,40 +1,59 @@
 #include "stm32g0b1xx.h"
 #include <stdio.h>
+#include <stdarg.h>
 #include "gpio.h"
 #include "usart.h"
 #include "i2c.h"
+#include "ASM330LHB.h"
 
-#define REG_WHO_AM_I  0x0F
-
-
+#define PRINT_EVERY  10    //1 = all 104/s (use for logging), 10 = ~10 lines/s (to read)
+static void uprintf(const char *fmt, ...)
+{
+    char buf[96];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    _USART_TxString(USART2, buf);
+}
 int main(void)
 {
     _USART_Init_USART2(SystemCoreClock, 115200);
 
-    // I2C1 pins: PB8 = SCL, PB9 = SDA, AF6, open-drain
+    //I2C1 pins: PB8 = SCL (D15), PB9 = SDA (D14), AF6, open-drain
     _GPIO_ClockEnable(GPIOB);
     GPIO_InitAlternateF(GPIOB, 8, 6);
     GPIO_InitAlternateF(GPIOB, 9, 6);
     GPIO_SetOpenDrain(GPIOB, 8);
     GPIO_SetOpenDrain(GPIOB, 9);
 
-    I2C_Init(I2C1, I2C_Standard);   // 100 kHz
-    utiDelay(50);                   // IMU needs 35 ms after power-up
+    I2C_Init(I2C1, I2C_Standard);
+    utiDelay(10);                       //IMU turn-on time 35 ms
 
-    printf("DriveShield IMU bring-up\r\n");
-    I2C_ScanFirstAddr(I2C1);
-    printf("scan done\r\n");
-
-    uint8_t addrs[2] = {0x6A, 0x6B};
-    for (int i = 0; i < 2; i++)
+    if (!IMU_Init())
     {
-        uint8_t who = 0;
-        if (I2C_Readreg(I2C1, addrs[i], REG_WHO_AM_I, &who, 1))
-            printf("0x%X WHO_AM_I = 0x%X :want 0x6B\r\n", addrs[i], who);
-        else
-            printf("0x%X no ACK\r\n", addrs[i]);
+        printf("IMU init FAILED\r\n");
+        uprintf("IMU init FAILED\r\n");
+        while (1) { }
     }
+    printf("IMU init OK\r\n");
 
-    printf("done\r\n");
-    while (1) { }
+    uprintf("n,ax_mg,ay_mg,az_mg,gx_mdps,gy_mdps,gz_mdps\r\n");
+
+    IMU_Data d;
+    unsigned long n = 0;
+
+    while (1)
+    {
+        if (IMU_DataReady() && IMU_Read(&d))
+        {
+            n++;
+            if (n % PRINT_EVERY == 0)
+            {
+                uprintf("%lu,%d,%d,%d,%d,%d,%d\r\n", n,
+                        (int)d.ax, (int)d.ay, (int)d.az,
+                        (int)d.gx, (int)d.gy, (int)d.gz);
+            }
+        }
+    }
 }

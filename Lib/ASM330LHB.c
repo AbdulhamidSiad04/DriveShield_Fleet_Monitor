@@ -7,7 +7,7 @@
 #include "asm330lhb.h"
 #include "i2c.h"
 #include "gpio.h"
-
+static int32_t gBiasX = 0, gBiasY = 0, gBiasZ = 0;  //gyro bias in mdps
 /**
  * @brief Small helper that Writes a single byte to a register on the ASM330LHB IMU
  * @param reg The register address to write to
@@ -54,7 +54,7 @@ int IMU_Init(void)
     {
         return 0;
     }
-    if (!IMU_Write(IMU_CTRL2_G,  IMU_CTRL2_G_VAL))  //0x44: gyro 104 Hz, +-500 dps
+    if (!IMU_Write(IMU_CTRL2_G,  IMU_CTRL2_G_VAL)) //0x44: gyro 104 Hz, +-500 dps
     {
         return 0;
     }
@@ -105,8 +105,7 @@ int IMU_Read(IMU_Data *d)
     //Without the int16_t cast, 0xF830 would wrongly become 63536 so
     int16_t r[6];
     for (int i = 0; i < 6; i++)
-        r[i] = (int16_t)(b[2 * i] | (b[2 * i + 1] << 8)); 
-
+       r[i] = (int16_t)(raw[2 * i] | (raw[2 * i + 1] << 8));
 
     //Converts raw counts to real units: value = counts x sensitivity
     //   Gyro  at +-500 dps: 17.5 mdps per count -> * 175 / 10
@@ -123,5 +122,46 @@ int IMU_Read(IMU_Data *d)
     d->ay = (int32_t)r[4] * IMU_ACC_NUM / IMU_ACC_DEN;
     d->az = (int32_t)r[5] * IMU_ACC_NUM / IMU_ACC_DEN;
     
+    d->gx -= gBiasX;    //remove gyro bias (0 until calibrated)
+    d->gy -= gBiasY;
+    d->gz -= gBiasZ;
     return 1;
+}
+
+int IMU_CalibrateGyro(uint16_t samples)
+{
+    IMU_Data d;
+    int32_t sumX = 0, sumY = 0, sumZ = 0;
+    uint16_t got = 0;
+
+    gBiasX = gBiasY = gBiasZ = 0;   //so IMU_Read gives raw values while measuring
+
+    while (got < samples)
+    {
+        if (IMU_DataReady() && IMU_Read(&d))
+        {
+            //real bias is ~1 dps, over 5 dps means it got bumped
+            if (d.gx > 5000 || d.gx < -5000 ||
+                d.gy > 5000 || d.gy < -5000 ||
+                d.gz > 5000 || d.gz < -5000)
+            {
+                return 0;
+            }
+            sumX += d.gx;
+            sumY += d.gy;
+            sumZ += d.gz;
+            got++;
+        }
+    }
+    gBiasX = sumX / samples;
+    gBiasY = sumY / samples;
+    gBiasZ = sumZ / samples;
+    return 1;
+}
+
+void IMU_GetGyroBias(int32_t *bx, int32_t *by, int32_t *bz)
+{
+    *bx = gBiasX;
+    *by = gBiasY;
+    *bz = gBiasZ;
 }

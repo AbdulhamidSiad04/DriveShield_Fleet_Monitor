@@ -16,7 +16,7 @@
 #define IMU_CTRL2_G         0x11    //Find it at  9.13 in ds, pg 48
 #define IMU_CTRL3_C         0x12    //Find it at  9.14 in ds, pg 49
 #define IMU_STATUS_REG      0x1E    //Find it at  9.25 in ds, pg 58
-
+#define IMU_CTRL1_XL_VAL    0x44    //accel 104 Hz, +-16 g
 //Each axis is 16 bits split into two registers, low byte first. 
 // So instead of 12 separate reads, we write 0x22 once and read 12 bytes in a row. 
 // The chip auto-increments the address after each byte
@@ -44,7 +44,7 @@
 //                       (we write 0x01 once in IMU_Init to reset first)
 //The accelerometer is activated from power-down by writing ODR_XL[3:0] in CTRL1_XL (10h) 
 #define IMU_CTRL3_C_RESET   0x01                   //setting bit 0 to 1 resets the device find 9.14
-#define IMU_CTRL3_C_VAL     0x44
+#define IMU_CTRL3_CL_VAL     0x44
 
 //CTRL2_G = 0x44 = 0100 0100 page 48
 //bits7:4 ODR_G  = 0100 -> 104 Hz, 104 Hz is the middle option: fast enoughfor cornering,
@@ -55,7 +55,7 @@
 //bit0 FS_4000   = 0   (1 would force +-4000 dps) 
 //Writing a non-zero ODR turns the gyro ON: [DS] 6.1, page 28.
 //the gyroscope is activated from power-down by writing ODR_G[3:0] in CTRL2_G (11h). 
-#define IMU_CTRL2_G_VAL 
+#define IMU_CTRL2_G_VAL     0x44
 
 
 //STATUS_REG  bits -> Status register (R)  ds 9.25, page 58,  Table 73
@@ -107,5 +107,7 @@ int IMU_DataReady(void);
 //Burst read on the wire: ds 5.1.1.1, page 20, Table 15
 //Output register order: ds 9.27-9.32, pages 59-60
 int IMU_Read(IMU_Data *d);
+int  IMU_CalibrateGyro(uint16_t samples);
+void IMU_GetGyroBias(int32_t *bx, int32_t *by, int32_t *bz);
 
 #endif //ASM330LHB_H

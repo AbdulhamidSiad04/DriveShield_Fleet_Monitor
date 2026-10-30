@@ -62,6 +62,8 @@
     </folder>
     <folder Name="Source Files">
       <configuration Name="Common" filter="c;cpp;cxx;cc;h;s;asm;inc" />
+      <file file_name="../../../Lib/ASM330LHB.c" />
+      <file file_name="../../../Lib/ASM330LHB.h" />
       <file file_name="../../../Lib/clock.c" />
       <file file_name="../../../Lib/clock.h" />
       <file file_name="../../../Lib/gpio.c" />
