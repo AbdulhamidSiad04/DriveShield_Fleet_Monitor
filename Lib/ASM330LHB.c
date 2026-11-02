@@ -135,7 +135,12 @@ int IMU_CalibrateGyro(uint16_t samples)
     uint16_t got = 0;
 
     gBiasX = gBiasY = gBiasZ = 0;   //so IMU_Read gives raw values while measuring
-
+    //gyro output is junk for the first few samples after power-up, skip ~200 ms
+    uint16_t skip = 0;
+    while (skip < 20)
+    {
+        if (IMU_DataReady() && IMU_Read(&d)) skip++;
+    }
     while (got < samples)
     {
         if (IMU_DataReady() && IMU_Read(&d))

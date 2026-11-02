@@ -1,0 +1,81 @@
+DRIVESHIELD - GYRO TEST LOG (Step 2: gyro bias calibration + axis check)
+Date: Mon Nov 2 2026
+Setup: Nucleo-G0B1RE + STEVAL-MKI236A (ASM330LHB, U1 @ 0x6B), I2C1 PB8/PB9 100 kHz
+Config: 104 Hz, accel +/-16 g (mg), gyro +/-500 dps (mdps), Tera Term 115200
+Axes: +X = VDD pin row, +Y = STEVAL text end, +Z = up out of chip
+Sign rule: right-hand rule, thumb on + axis, fingers curl = positive
+
+------------------------------------------------------------
+TEST 1 - FLAT STILL + BIAS CAL
+Setup:  board flat on table, chip up, hands off, reset
+Result: bias x=395 y=-809 z=66 mdps
+Accel:  ax~29 ay~-8 az~1006 mg (flat, steady)
+Gyro after cal: all axes within +/-150 mdps (noise only)
+Expect: bias ~x 385 y -785 z 40, gyro ~0 after
+STATUS: PASS
+
+------------------------------------------------------------
+TEST 2 - BUMP REJECTION + RETRY CAP
+Setup:  reset, then shook/tapped STEVAL board during the 2 s cal
+Result: 5x "Board moved, retrying..." then "Gyro cal FAILED"
+Program kept running with bias 0 (did not hang)
+Data showed real motion: gy up to +/-142000 mdps, accel swinging
+Expect: retry message on bump, give up after 5 tries, keep running
+STATUS: PASS
+
+------------------------------------------------------------
+TEST 3 - GZ: FLAT TWIST (yaw)
+Setup:  board flat, turned 90 deg back and forth on table for 5 s
+Result: gz peak -74817 one way, +81212 the other way
+gx/gy stayed under ~4000 (hand wobble only)
+Accel stayed flat: az 996 to 1015 the whole time
+Note:   accel can't see a flat spin, only gz does (why cornering needs gyro)
+STATUS: PASS
+
+------------------------------------------------------------
+TEST 4 - GZ SIGN CHECK (board on edge, turned like steering wheel)
+Setup:  board standing on edge, rotated in its own plane, 4 facings
+Result: gz +178000 moved gravity ax +970 -> ay -1000 -> ax -1000
+gz -213000 moved it back the other way
+Facing me / away / right / left all consistent
+Proves: gz sign is correct (matches right-hand rule using gravity as reference)
+STATUS: PASS
+
+------------------------------------------------------------
+TEST 5 - GY: FLIP / LIFT LEFT-RIGHT EDGE (X ends)
+Setup:  lifted the X-end edge, rolled board over sideways and back
+Result: gy +199000 moved gravity ax +900 -> az +1000 -> ax -1000
+gy -271000 rolled it back: az +1000 -> ax +1000
+Flip run: gy -447000 (near 500 dps limit), az +1000 -> ax +990 -> az -940
+Ended flat: az~1006, gyro ~0
+STATUS: PASS
+
+------------------------------------------------------------
+TEST 6 - GX: LIFT FRONT-BACK EDGE (Y ends)
+Setup:  lifted the +Y end up and down, then the other end, repeated
+Result: gx +163000 moved ay 0 -> +1000 (+Y end up)
+gx -113000 moved ay +1000 -> 0 -> -1000 (other end up)
+Repeated both ways several times, sign matched every time
+gy/gz smaller (crosstalk from tipping past 90 deg)
+STATUS: PASS
+
+------------------------------------------------------------
+TEST 7 - BIAS REPEATABILITY
+Setup:  flat, hands off, reset multiple times
+Run 1:  x=395 y=-809 z=66
+Run 2:  x=421 y=-763 z=86
+Run 3:  x=396 y=-762 z=66 (passed first try, zero retries)
+Spread: all axes within ~50 mdps run to run
+STATUS: PASS
+
+------------------------------------------------------------
+SUMMARY
+All 3 gyro axes respond, correct sign, back to ~0 when stopped
+Bias cal is repeatable, rejects bumps, cannot hang at boot
+Step 2 COMPLETE
+
+OPEN ITEMS
+- Scale check (turn exactly 90 deg, integrated yaw should read ~90) - not done
+- Confirm +Y = text end (which edge was lifted in Test 6)
+- Tighten cal reject limit 5000 -> 2000 mdps (Test 3 cal took bias z=285 while moving)
+- Hit reset then LET GO, most failed cals were from holding the board
