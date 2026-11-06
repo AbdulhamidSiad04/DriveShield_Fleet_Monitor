@@ -4,6 +4,8 @@
 #include "fdcan_driver.h"
 #include "gpio.h"
 #include "timer.h"
+#include "obd2.h"
+#include "debug_output.h"
 static volatile uint32_t systemMs = 0;
 volatile uint8_t clearDiagnosticsRequested = 0;
 
@@ -12,68 +14,7 @@ void SysTick_Handler(void)
 {
   systemMs++;
 }
-static uint8_t OBD2_RequestStoredDTCs(void)
-{
-  CAN_Frame_t frame = {
-                      .Identifier = 0x7DF, 
-                      .DLC = 8,
-                      .Data = {0x01, 0x03, 0, 0, 0, 0, 0, 0}};
 
-  return FDCAN_Transmit(&frame);
-}
-
-static void PrintDiagnostics(void)
-{
-    static uint32_t lastResponseCount = 0;
-    OBD2_Diagnostics_t snapshot;
-
-    // Copy shared data while the receive interrupt cannot update it.
-    // Why copy first? Your receive interrupt can update vehicleDiagnostics 
-    // while main() is reading it. The short interrupt-protected copy gives us one consistent response.
-    // Interrupts are restored before printing.
-
-    uint32_t previousMask = __get_PRIMASK();
-    __disable_irq();
-
-    snapshot = vehicleDiagnostics;
-
-    __set_PRIMASK(previousMask);
-
-    // Print only when a new Mode 03 response has arrived.
-    if (snapshot.ResponseCount == lastResponseCount)
-    {
-        return;
-    }
-
-    lastResponseCount = snapshot.ResponseCount;
-
-    sprintf(buffer, "Stored DTCs: %u\r\n", (unsigned)snapshot.Count);
-    UART_TxStr(USART2, buffer);
-    for (uint8_t i = 0; i < snapshot.Count; i++)
-    {
-        uint16_t code = snapshot.Codes[i];
-
-        // Top two bits select P, C, B or U.
-        const char systems[] = {'P', 'C', 'B', 'U'};
-
-        sprintf(buffer,"  %c%u%03X\r\n",
-               systems[(code >> 14) & 0x03U],
-               (unsigned)((code >> 12) & 0x03U),
-               (unsigned)(code & 0x0FFFU));
-        UART_TxStr(USART2, buffer);
-    }
-}
-
-static uint8_t OBD2_RequestClearDiagnostics(void)
-{
-    CAN_Frame_t frame = {
-        .Identifier = 0x7DF,
-        .DLC = 8,
-        .Data = {0x01, 0x04, 0, 0, 0, 0, 0, 0}
-    };
-
-    return FDCAN_Transmit(&frame);
-}
 const uint8_t pids[] = {0x00, 0x01, 0x0C, 0x0D, 0x04, 0x05};
 int main(void)
 {
