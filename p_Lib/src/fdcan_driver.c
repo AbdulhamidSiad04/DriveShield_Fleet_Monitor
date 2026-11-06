@@ -13,10 +13,16 @@
 #define TXBUF_OFFSET   0x009E // Tx Buffers fixed at 0x0278
 #define ELEMENT_SIZE   72     // Fixed 72 bytes (18 words) per Tx/Rx element
 
+volatile uint32_t speedResponseCount = 0;
 //To send an OBD-II PID, we need to copy the struct into specific 32-bit Tx Buffer memory addresses,
 //then set the corresponding bit in the FDCAN_TXBAR register to notify the hardware it is ready to send.
-void FDCAN_Transmit(CAN_Frame_t *frame)
+uint8_t FDCAN_Transmit(CAN_Frame_t *frame)
 {
+    //Buffer 0 still has a pending transmission
+    if(FDCAN2->TXBRP & (1UL << 0))
+    {
+      return 0;
+    }
     // Cast to 32-bit pointer and add the word offset
     uint32_t *ramBase = (uint32_t *)FDCAN_MSG_RAM_BASE;
     volatile uint32_t *txElement = ramBase + TXBUF_OFFSET;
@@ -28,13 +34,20 @@ void FDCAN_Transmit(CAN_Frame_t *frame)
     txElement[1] = (frame->DLC << 16);
 
     // T2: data bytes 0 to 3
-    txElement[2] = (frame->Data[3] << 24) | (frame->Data[2] << 16) | (frame->Data[1] << 8) | frame->Data[0];
+    txElement[2] = ((uint32_t)frame->Data[3] << 24) 
+                  | ((uint32_t)frame->Data[2] << 16) 
+                  | ((uint32_t)frame->Data[1] << 8) 
+                  | (uint32_t)frame->Data[0];
 
     // T3: data bytes 4 to 7
-    txElement[3] = (frame->Data[7] << 24) | (frame->Data[6] << 16) | (frame->Data[5] << 8) | frame->Data[4];
+    txElement[3] = ((uint32_t)frame->Data[7] << 24) |
+                   ((uint32_t)frame->Data[6] << 16) |
+                   ((uint32_t)frame->Data[5] << 8) |
+                    (uint32_t)frame->Data[4];
 
     // Trigger Transmission for Buffer 0
-    FDCAN2->TXBAR = (1 << 0);
+    FDCAN2->TXBAR = (1UL << 0);
+    return 1;
 }
 
 //Extract the raw 32-bit words from the Message Ram get back into the struck.
@@ -254,21 +267,35 @@ void FDCAN_Interrupt_Config(void)
 void TIM16_FDCAN_IT0_IRQHandler(void)
 {
     //if interrupt caused by Rx FIFO 0
-    if(FDCAN2->IR & (1UL << 0))
+    if(FDCAN2->IR & FDCAN_IR_RF0N)
     {
+      //Clear the interrup flag
+      FDCAN2->IR = FDCAN_IR_RF0N;
+      
+      // Take a snapshot of how many frames are waiting.
+      // and tells us how many frames needs to be read during this interrupt
+      // so that incoming would not get missed and be read in next rather than leaving 2 frames
+      // waiting, without another notification to make us read them.
+      uint32_t pending =
+          (FDCAN2->RXF0S & FDCAN_RXF0S_F0FL_Msk)
+          >> FDCAN_RXF0S_F0FL_Pos;
+
+      while(pending > 0)
+      {
+      
         CAN_Frame_t rxFrame;
         FDCAN_Read_RxFIFO0(&rxFrame); //Extract the frame
 
         //Pass the frame to OBD-II parser
         OBD2_ParseResponse(&rxFrame);
 
-        //Clear the interrup flag
-        FDCAN2->IR = (1UL << 0);
-
+        pending--;
+      }
+        
     }
 }
 
-void OBD2_RequestPID(uint8_t pid)
+uint8_t OBD2_RequestPID(uint8_t pid)
 {
     CAN_Frame_t txFrame;
     txFrame.Identifier = 0x7DF; //Standard OBD-II Request ID
@@ -284,41 +311,185 @@ void OBD2_RequestPID(uint8_t pid)
     txFrame.Data[6] = 0x00;
     txFrame.Data[7] = 0x00;
 
-    FDCAN_Transmit(&txFrame);
+    return FDCAN_Transmit(&txFrame);
+    //using the return [1, 0]
+    //1 means requested to can controller
+    //0 means transmitter busy, request not submitted
 }
 
 
 
-// Add to the top of fdcan_driver.c
+
 volatile OBD2_Telemetry_t vehicleData = {0}; // Initialize all to 0
+volatile OBD2_Diagnostics_t vehicleDiagnostics = {0};
 
 void OBD2_ParseResponse(CAN_Frame_t *frame)
 {
-    // Verify it is an ECU response (0x7E8) for Mode 01 (0x41)
-    if(frame->Identifier == 0x7E8 && frame->Data[1] == 0x41)
+    // Validate pointer, expected ECU identifier and actual byte count.
+    if (frame == NULL ||
+        frame->Identifier != 0x7E8 ||
+        frame->DLC < 2 ||
+        frame->DLC > 8)
+    {
+        return;
+    }
+
+    uint8_t payloadLength = frame->Data[0];
+
+    // Accept only single-frame payloads that fit in the received bytes.
+    if (payloadLength < 1 ||
+        payloadLength > 7 ||
+        (payloadLength + 1U) > frame->DLC)
+    {
+        return;
+    }
+    
+    // Mode 04 positive response
+    if(frame->Data[1] == 0x44)
+    {
+      if(payloadLength != 1U)
+      {
+        return;
+      }
+
+      vehicleDiagnostics.ClearResponseCount++;
+
+      return;
+    }
+    // Mode 03 positive response: stored diagnostic trouble codes.
+    if (frame->Data[1] == 0x43)
+    {
+        // Require service byte and code count.
+        if (payloadLength < 2)
+        {
+            return;
+        }
+
+        uint8_t count = frame->Data[2];
+
+        // Payload: service + count + two bytes per code.
+        if (count > OBD2_MAX_STORED_DTCS ||
+            payloadLength != (2U + 2U * count))
+        {
+            return;
+        }
+
+        for (uint8_t i = 0; i < OBD2_MAX_STORED_DTCS; i++)
+        {
+            if (i < count)
+            {
+                uint8_t offset = 3U + 2U * i;
+
+                vehicleDiagnostics.Codes[i] =
+                    (uint16_t)(
+                        ((uint16_t)frame->Data[offset] << 8) |
+                        frame->Data[offset + 1U]
+                    );
+            }
+            else
+            {
+                // Clear slots no longer present in the latest reply.
+                vehicleDiagnostics.Codes[i] = 0;
+            }
+        }
+
+        vehicleDiagnostics.Count = count;
+        vehicleDiagnostics.ResponseCount++;
+
+        return;
+    }
+
+    // Mode 01 telemetry requires service, PID and at least one value.
+    if (frame->DLC < 4)
+    {
+        return;
+    }
+
+    if (frame->Data[1] == 0x41)
     {
         uint8_t pid = frame->Data[2];
-        
-        switch(pid)
+
+        switch (pid)
         {
-            case 0x0C: // RPM
-                // RPM formula: ((A * 256 ) + B) / 4
-                vehicleData.EngineRPM = ((frame->Data[3] << 8) | frame->Data[4]) / 4; 
+            case 0x01: // Monitor status since diagnostics were cleared
+            {
+              //Payload: 41, 01, A, B, C, D.
+              if(payloadLength != 0x06 || frame->DLC < 7)
+              {
+                return;
+              }
+
+              uint8_t a = frame->Data[3];
+
+              vehicleDiagnostics.MilOn =  (uint8_t)((a >> 7) & 0x01U);
+              vehicleDiagnostics.ReportedStoredCount =
+                                                       (uint8_t)(a & 0x7FU);
+
+              vehicleDiagnostics.ReadinessB = frame->Data[4];
+              vehicleDiagnostics.ReadinessC = frame->Data[5];
+              vehicleDiagnostics.ReadinessD = frame->Data[6];
+              vehicleDiagnostics.StatusResponseCount++;
+
+              break;
+            }
+            case 0x0C: // Engine RPM
+            {
+                if (frame->DLC < 5 || payloadLength != 0x04)
+                {
+                    return;
+                }
+
+                // RPM = ((A * 256) + B) / 4.
+                vehicleData.EngineRPM =
+                    (((uint32_t)frame->Data[3] << 8) |
+                     frame->Data[4]) / 4U;
+
                 break;
-                
-            case 0x0D: // Vehicle Speed
-                // Speed formula: A
+            }
+
+            case 0x0D: // Vehicle speed
+            {
+                if (payloadLength != 0x03)
+                {
+                    return;
+                }
+
                 vehicleData.Speed_kmh = frame->Data[3];
+                speedResponseCount++;
+
                 break;
-                
-            case 0x04: // Calculated Engine Load (if you add it to the simulation)
-                // Load formula: (A * 100) / 255
-                vehicleData.EngineLoad_pct = (frame->Data[3] * 100) / 255;
+            }
+
+            case 0x04: // Calculated engine load
+            {
+                if (payloadLength != 0x03)
+                {
+                    return;
+                }
+
+                // Load (%) = (A * 100) / 255.
+                vehicleData.EngineLoad_pct =
+                    (uint8_t)((frame->Data[3] * 100U) / 255U);
+
                 break;
-                
-            case 0x05: // Engine Coolant Temperature
-                // Temp formula: A - 40
-                vehicleData.CoolantTemp_C = frame->Data[3] - 40;
+            }
+
+            case 0x05: // Engine coolant temperature
+            {
+                if (payloadLength != 0x03)
+                {
+                    return;
+                }
+
+                // Temperature (°C) = A - 40.
+                vehicleData.CoolantTemp_C =
+                    (int16_t)((int)frame->Data[3] - 40);
+
+                break;
+            }
+
+            default:
+                // Unsupported PID: leave existing values unchanged.
                 break;
         }
     }

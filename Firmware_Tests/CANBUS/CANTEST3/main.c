@@ -5,18 +5,23 @@
 #include "gpio.h"
 #include "timer.h"
 
+
 const uint8_t pids[] = {0x0C, 0x0D, 0x04, 0x05};
 int main(void)
 {
-  //GPIO_EnablePortClock(GPIOA);
-  GPIO_InitInput(GPIOA,5);
-  GPIO_Toggle(GPIOA,5);
-//diagnostic ddc code.
+    RCC->APBENR1 |= RCC_APBENR1_USART2EN;
+    GPIO_InitInput(GPIOA,5);
+    GPIO_Toggle(GPIOA,5);
+    
     // 1. Initialize system clock
     Clock_InitPll(PLL_64MHZ);
 
     // 2. Initialize FDCAN
     FDCAN_Init();
+    GPIO_InitAlternateF(GPIOA, 2, 1);
+    GPIO_InitAlternateF(GPIOA, 3, 1);
+
+    UART_Init(USART2, 115200 , 0);
 
     // 3. Initialize TIM3
     Timer_SetDelay_us(TIM3);
@@ -34,56 +39,51 @@ int main(void)
     // 7. Start physical CAN communication
     FDCAN_Start();
 
-    printf("\r\n");
-    printf("===============================\r\n");
-    printf("      CAN RX TEST STARTED      \r\n");
-    printf("===============================\r\n");
-    printf("Waiting for CAN ID 0x7E8...\r\n");
-
+    UART_TxStr(USART2,"\r\n");
+    UART_TxStr(USART2,"===============================\r\n");
+    UART_TxStr(USART2,"      CAN RX TEST STARTED      \r\n");
+    UART_TxStr(USART2,"===============================\r\n");
+    UART_TxStr(USART2, "Waiting for CAN ID 0x7E8...\r\n");
+    char buffer[100];
     while (1)
     {
     
         for (int p = 0; p < 4; p++)
         {
-            OBD2_RequestPID(pids[p]);
-            Timer_Delay_us(TIM3, 50000);   // 50 ms: gives the ECU time to reply
+          if(OBD2_RequestPID(pids[p]) == 0)
+          {
+            sprintf(buffer,"TX busy: PID 0x%02X not submitted\r\n",
+                  (unsigned int)pids[p]);
+            UART_TxStr(USART2,buffer);
+          }
+          Timer_Delay_us(TIM3, 50000);   // 50 ms: gives the ECU time to reply
         }
 
-        printf("Engine RPM  : %lu RPM\r\n", 
-              vehicleData.EngineRPM);
-        printf("Speed       : %lu km/h\r\n",
-              vehicleData.Speed_kmh);
-        printf("Engine Load : %u %%\r\n", 
-              vehicleData.EngineLoad_pct);
-        printf("Coolant Temp: %u C\r\n",
-              vehicleData.CoolantTemp_C);
-        printf("-------------------------------\r\n");
+        sprintf(buffer,"Engine RPM  : %lu RPM\r\n",
+              (unsigned long)vehicleData.EngineRPM);
+        UART_TxStr(USART2,buffer);
 
-        for (int i = 0; i < 6; i++) 
-        {
-        Timer_Delay_us(TIM3, 50000);
-        }
+        sprintf(buffer,"Speed       : %lu km/h\r\n",
+              (unsigned long)vehicleData.Speed_kmh);
+        UART_TxStr(USART2,buffer);
 
-        ////just rmp
-        //OBD2_RequestPID(0x0C); //asks for rmp
-        //printf("Engine RPM  : %lu RPM\r\n",
-        //       vehicleData.EngineRPM);
+        sprintf(buffer,"Engine Load : %u %%\r\n",
+              (unsigned int)vehicleData.EngineLoad_pct);
+        UART_TxStr(USART2,buffer);
 
-        //printf("Speed       : %lu km/h\r\n",
-        //       vehicleData.Speed_kmh);
+        sprintf(buffer,"Coolant Temp: %d C\r\n",
+              (int)vehicleData.CoolantTemp_C);
+        UART_TxStr(USART2,buffer);
 
-        //printf("Engine Load : %u %%\r\n",
-        //       vehicleData.EngineLoad_pct);
+        sprintf(buffer,"Speed replies: %lu\r\n",
+              (unsigned long)speedResponseCount);
+        UART_TxStr(USART2,buffer);
 
-        //printf("Coolant Temp: %u C\r\n",
-        //       vehicleData.CoolantTemp_C);
+        sprintf(buffer,"-------------------------------\r\n");
+        UART_TxStr(USART2,buffer);
 
-        //printf("-------------------------------\r\n");
+        
 
-        //// Print every 500 ms
-        //for (int i = 0; i < 10; i++)
-        //{
-        //    Timer_Delay_us(TIM3, 50000);
-        //}
+     
     }
 }

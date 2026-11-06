@@ -43,8 +43,8 @@ namespace DriveShield
         private readonly object carLock = new();
         private int speedKmh = 0;
         private int rpm = 800;
-        private const int LoadPct = 20;    // fixed for now (firmware still asks for it)
-        private const int CoolantC = 90;   // fixed for now
+        private int LoadPct = 20;    // fixed for now (firmware still asks for it)
+        private int CoolantC = -90;   // fixed for now
 
         // Counters shown on the form. Only the serial thread changes them.
         private int requestCount;
@@ -67,6 +67,19 @@ namespace DriveShield
         public Form1()
         {
             InitializeComponent();   // builds the controls (Form1.Designer.cs)
+
+            nudCoolant.ValueChanged += NudCoolant_ValueChanged;
+            nudLoad.ValueChanged += NudLoad_ValueChanged;
+        }
+
+        private void NudLoad_ValueChanged(object? sender, EventArgs e)
+        {
+            lock (carLock) { LoadPct = (int)nudLoad.Value; }
+        }
+
+        private void NudCoolant_ValueChanged(object? sender, EventArgs e)
+        {
+            lock (carLock) { CoolantC = (int)nudCoolant.Value; }
         }
 
         // ---------------------------------------------------------------------
@@ -113,6 +126,9 @@ namespace DriveShield
         {
             lock (carLock) { rpm = (int)nudRpm.Value; }
         }
+
+
+
 
         /// <summary>Fill the dropdown with the COM ports Windows can see.</summary>
         private void RefreshPorts()
@@ -415,5 +431,10 @@ namespace DriveShield
 
         /// <summary>[0x02, 0x01, 0x0D] -> "02 01 0D"</summary>
         private static string Hex(byte[] data) => string.Join(" ", data.Select(b => b.ToString("X2")));
+
+        private void lblLoad_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }

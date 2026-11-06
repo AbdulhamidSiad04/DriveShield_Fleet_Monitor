@@ -23,9 +23,6 @@
  <Project>
   <ProjectSessionItem path="CAN_Test"/>
   <ProjectSessionItem path="CAN_Test;CAN_Test"/>
-  <ProjectSessionItem path="CAN_Test;CAN_Test;Setup"/>
-  <ProjectSessionItem path="CAN_Test;CAN_Test;Source"/>
-  <ProjectSessionItem path="CAN_Test;CAN_Test;System"/>
  </Project>
  <Register1>
   <RegisterWindow invisibleNodes="" visibleNodes="CPU - Current Context/r0;CPU - Current Context/r1;CPU - Current Context/r2;CPU - Current Context/r3;CPU - Current Context/r4;CPU - Current Context/r5;CPU - Current Context/r6;CPU - Current Context/r7;CPU - Current Context/r8;CPU - Current Context/r9;CPU - Current Context/r10;CPU - Current Context/r11;CPU - Current Context/r12;CPU - Current Context/sp(r13);CPU - Current Context/lr(r14);CPU - Current Context/pc(r15);CPU - Current Context/apsr;CPU/r0;CPU/r1;CPU/r2;CPU/r3;CPU/r4;CPU/r5;CPU/r6;CPU/r7;CPU/r8;CPU/r9;CPU/r10;CPU/r11;CPU/r12;CPU/sp(r13);CPU/lr(r14);CPU/pc(r15);CPU/xpsr;CPU/MSP;CPU/PSP;CPU/PRIMASK;CPU/CONTROL;CPU/internal" binaryNodes="" asciiNodes="" openNodes="CPU - Current Context" name="CAN_Test_Debug" decimalNodes="" octalNodes="" unsignedNodes=""/>
@@ -58,10 +55,11 @@
   <Watches active="0" update="Never"/>
  </Watch4>
  <Files>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="372" useTextEdit="1" path="../AbdulhamidSiad_CANTest/Core/Src/main.c" left="0" top="351" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="240" useTextEdit="1" path="../AbdulhamidSiad_CANTest/Core/Src/stm32g0xx_hal_msp.c" left="0" selected="1" top="219" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="9" y="19" useTextEdit="1" path="../AbdulhamidSiad_CANTest/Core/Src/main.c" left="0" selected="1" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="240" useTextEdit="1" path="../AbdulhamidSiad_CANTest/Core/Src/stm32g0xx_hal_msp.c" left="0" top="217" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="39" y="6" useTextEdit="1" path="../AbdulhamidSiad_CANTest/Drivers/STM32G0xx_HAL_Driver/Src/stm32g0xx_hal_uart.c" left="0" top="6" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="1010" useTextEdit="1" path="../AbdulhamidSiad_CANTest/Drivers/STM32G0xx_HAL_Driver/Src/stm32g0xx_hal_uart_ex.c" left="0" top="993" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="System/SEGGER_THUMB_Startup.s" left="0" top="0" codecName="Default"/>
  </Files>
  <EMStudioWindow activeProject="CAN_Test" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="C:/Users/Aadsi/OneDrive/Documents/GitHub/CMPE2965/DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research/software/AbdulhamidSiad_CANTest/Drivers/STM32G0xx_HAL_Driver/Src" debugSearchPath="" autoConnectCapabilities="3199"/>
 </session>
