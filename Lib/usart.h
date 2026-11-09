@@ -12,6 +12,8 @@
 #ifndef  _USART_H 
 #define _USART_H
 #include "stm32g0b1xx.h"
+//#include "stm32g031xx.h"
+
 typedef enum
 {
   _USART_RX_ENFORCE_ANY,    // permit any printable character

@@ -1,9 +1,8 @@
 #include "gpio.h"
 #include "usart.h"
 #include "clock.h"
-//#include "stm32g031xx.h"
+//#include "stm32g0xx.h"
 #include <stdio.h>
-
 //change latency range and m n r nums to change to diffrnet clock
 void _CLOCK_PLL_To_64(void)
 {

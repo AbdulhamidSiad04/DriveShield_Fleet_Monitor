@@ -3,7 +3,8 @@
 //PROJECT : DriveShield 
 //AUTHOR  : Abdulhamid Siad
 ////*****************************************************************************
-#include "stm32g0b1xx.h"
+//#include "stm32g0b1xx.h"
+#include "stm32g0xx.h"
 #include "asm330lhb.h"
 #include "i2c.h"
 #include "gpio.h"
