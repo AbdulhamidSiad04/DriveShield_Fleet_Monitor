@@ -21,8 +21,8 @@ Nov-08-26  moved to g031k8, added servo pwm on tim3
 // timer ticks are 1 us so all the servo numbers are straight microseconds
 #define SERVO_PERIOD_US  20000   // 20 ms = 50 hz, what hobby servos expect
 #define SERVO_CENTER_US  1500
-#define SERVO_MIN_US     1000
-#define SERVO_MAX_US     2000
+#define SERVO_MIN_US     600
+#define SERVO_MAX_US     2400
 #define SWING_SAMPLES    104     // swing every 104 imu samples = 1 s at 104 hz
 #define SWING_MS         1000    // only used if the imu is dead and it's servo only
 
@@ -70,6 +70,8 @@ int main(void) {
   _GPIO_ClockEnable(GPIOB);
   GPIO_InitAlternateF(GPIOB, 8, 6);
   GPIO_InitAlternateF(GPIOB, 9, 6);
+  GPIO_SetPull(GPIOB, 8, 1);   // internal pull-up on scl
+  GPIO_SetPull(GPIOB, 9, 1);   // internal pull-up on sda
   GPIO_SetOpenDrain(GPIOB, 8);
   GPIO_SetOpenDrain(GPIOB, 9);
 
