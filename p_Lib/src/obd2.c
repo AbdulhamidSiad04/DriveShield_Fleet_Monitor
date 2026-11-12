@@ -2,9 +2,81 @@
 #include "obd2.h"
 #include "fdcan_driver.h"
 #include "gpio.h"
+#include "system_time.h"
+
 volatile OBD2_Telemetry_t vehicleData = {0}; // Initialize all to 0
 volatile OBD2_Diagnostics_t vehicleDiagnostics = {0};
 volatile uint32_t speedResponseCount = 0;
+static volatile uint32_t responseCounts[OBD2_RESPONSE_COUNT] = {0};
+static volatile OBD2_SpeedSample_t latestSpeedSample = {0};
+
+#define SPEED_QUEUE_CAPACITY 16U
+static volatile OBD2_SpeedSample_t speedQueue[SPEED_QUEUE_CAPACITY];
+
+//Next position to write and next positon to read
+static volatile uint8_t speedQueueWrite = 0U;
+static volatile uint8_t speedQueueRead = 0U;
+
+//Number of samples currently waiting
+static volatile uint8_t speedQueueCount = 0U;
+static volatile uint32_t speedQueueDrops = 0U;
+
+//This is a circular queue: after slot 15, the index returns to slot 0
+
+//Called only from the CAN receive interrupt.
+//If full, preserve the existing queued samples and discard this new sample. Count the loss so it is observable
+
+static void OBD2_PushSpeedSample(const OBD2_SpeedSample_t *sample)
+{
+    if(speedQueueCount >= SPEED_QUEUE_CAPACITY)
+    {
+        speedQueueDrops++;
+        return;
+    }
+
+    speedQueue[speedQueueWrite] = *sample;
+
+    speedQueueWrite++;
+    if(speedQueueWrite >= SPEED_QUEUE_CAPACITY)
+    {
+        speedQueueWrite = 0U;
+    }
+    speedQueueCount++;
+
+}
+
+//Called from the main-loop code. Protech the copy and queue updates from the receive ISR.
+uint8_t OBD2_PopSpeedSample(OBD2_SpeedSample_t *sample)
+{
+    if(sample == NULL)
+    {
+        return 0U;
+    }
+    uint32_t previousMask = __get_PRIMASK();
+    __disable_irq();
+
+    if (speedQueueCount == 0U)
+    {
+        __set_PRIMASK(previousMask);
+        return 0U;
+    }
+
+    *sample = speedQueue[speedQueueRead];
+    speedQueueRead++;
+    if(speedQueueRead >= SPEED_QUEUE_CAPACITY)
+    {
+        speedQueueRead = 0U;
+    }
+    speedQueueCount--;
+
+    __set_PRIMASK(previousMask);
+    return 1U;
+}
+
+uint32_t OBD2_GetSpeedQueueDrops(void)
+{
+    return speedQueueDrops;
+}
 
 uint8_t OBD2_RequestPID(uint8_t pid)
 {
@@ -59,7 +131,9 @@ void OBD2_ParseResponse(CAN_Frame_t *frame)
 
       vehicleDiagnostics.ClearResponseCount++;
 
+      responseCounts[OBD2_RESPONSE_CLEAR]++;
       return;
+
     }
     // Mode 03 positive response: stored diagnostic trouble codes.
     if (frame->Data[1] == 0x43)
@@ -100,7 +174,8 @@ void OBD2_ParseResponse(CAN_Frame_t *frame)
 
         vehicleDiagnostics.Count = count;
         vehicleDiagnostics.ResponseCount++;
-
+        
+        responseCounts[OBD2_RESPONSE_STORED_DTCS]++;
         return;
     }
 
@@ -116,6 +191,19 @@ void OBD2_ParseResponse(CAN_Frame_t *frame)
 
         switch (pid)
         {
+            case 0x00:
+            {
+                // Payload: 41, 00, A, B, C, D.
+                if (payloadLength != 0x06U)
+                {
+                    return;
+                }
+
+                // For now, acknowledge this valid response.
+                // Decoding the supported-PID bitmap can follow separately.
+                responseCounts[OBD2_RESPONSE_SUPPORTED_PIDS]++;
+                break;
+            }
             case 0x01: // Monitor status since diagnostics were cleared
             {
               //Payload: 41, 01, A, B, C, D.
@@ -134,7 +222,7 @@ void OBD2_ParseResponse(CAN_Frame_t *frame)
               vehicleDiagnostics.ReadinessC = frame->Data[5];
               vehicleDiagnostics.ReadinessD = frame->Data[6];
               vehicleDiagnostics.StatusResponseCount++;
-
+              responseCounts[OBD2_RESPONSE_STATUS]++;
               break;
             }
             case 0x0C: // Engine RPM
@@ -149,6 +237,7 @@ void OBD2_ParseResponse(CAN_Frame_t *frame)
                     (((uint32_t)frame->Data[3] << 8) |
                      frame->Data[4]) / 4U;
 
+                responseCounts[OBD2_RESPONSE_RPM]++;
                 break;
             }
 
@@ -158,10 +247,29 @@ void OBD2_ParseResponse(CAN_Frame_t *frame)
                 {
                     return;
                 }
+                OBD2_SpeedSample_t sample;
 
-                vehicleData.Speed_kmh = frame->Data[3];
+
+                uint32_t receivedMs = SystemTime_GetMs();
+                uint32_t speedKmh = frame->Data[3];
+
+                vehicleData.Speed_kmh = speedKmh;
+                
+
+                sample.SpeedKmh = speedKmh;
+                sample.ReceivedMs = receivedMs;
+                sample.Sequence = latestSpeedSample.Sequence+1U;
+                sample.Valid = 1U;
+
+                //Capture the latest timestamped speed sample
+                latestSpeedSample = sample;
+                
+                //Queue: preserves samples for sequential processing
+                OBD2_PushSpeedSample(&sample);
+
                 speedResponseCount++;
-
+                  
+                responseCounts[OBD2_RESPONSE_SPEED]++;
                 break;
             }
 
@@ -176,7 +284,9 @@ void OBD2_ParseResponse(CAN_Frame_t *frame)
                 vehicleData.EngineLoad_pct =
                     (uint8_t)((frame->Data[3] * 100U) / 255U);
 
+                responseCounts[OBD2_RESPONSE_LOAD]++;
                 break;
+
             }
 
             case 0x05: // Engine coolant temperature
@@ -190,7 +300,9 @@ void OBD2_ParseResponse(CAN_Frame_t *frame)
                 vehicleData.CoolantTemp_C =
                     (int16_t)((int)frame->Data[3] - 40);
 
+                responseCounts[OBD2_RESPONSE_COOLANT]++;
                 break;
+
             }
 
             default:
@@ -230,4 +342,33 @@ uint8_t OBD2_RequestClearDiagnostics(void)
     };
 
     return FDCAN_Transmit(&frame);
+}
+
+
+
+uint32_t OBD2_GetResponseCount(OBD2_ResponseType_t response)
+{
+    if ((unsigned int)response >=
+        (unsigned int)OBD2_RESPONSE_COUNT)
+    {
+        return 0U;
+    }
+
+    return responseCounts[response];
+}
+
+void OBD2_GetSpeedSample(OBD2_SpeedSample_t *sample)
+{
+    if(sample == NULL)
+    {
+        return;
+    }
+
+    //CAN interrupt updates this structure
+    //Prevent it form changing halfway through
+    uint32_t previousMask = __get_PRIMASK();
+    __disable_irq();
+
+    *sample = latestSpeedSample;
+    __set_PRIMASK(previousMask);
 }

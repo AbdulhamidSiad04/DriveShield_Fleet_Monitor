@@ -6,22 +6,20 @@
 #include "timer.h"
 #include "obd2.h"
 #include "debug_output.h"
-static volatile uint32_t systemMs = 0;
-volatile uint8_t clearDiagnosticsRequested = 0;
+#include "system_time.h"
+#include "can_app.h"
+#include "driving_events.h"
 
+
+
+static volatile uint32_t speedQueueDropCount = 0U;
 char buffer[100];
-void SysTick_Handler(void)
-{
-  systemMs++;
-}
 
-const uint8_t pids[] = {0x00, 0x01, 0x0C, 0x0D, 0x04, 0x05};
 int main(void)
 {
     RCC->APBENR1 |= RCC_APBENR1_USART2EN;
     RCC->IOPENR |= RCC_IOPENR_GPIOCEN;
     GPIO_InitInputPullUp(GPIOC, 13);
-    uint8_t clearButtonArmed = 1U;
 
     GPIO_InitInput(GPIOA,5);
     GPIO_Toggle(GPIOA,5);
@@ -38,11 +36,8 @@ int main(void)
       UART_TxStr(USART2,"SysTick configuration failed\r\n");
       return 1;
     }
-    // 2. Initialize FDCAN
     FDCAN_Init();
     
-    // 3. Initialize TIM3
-    Timer_SetDelay_us(TIM3);
 
     // 4. Configure CAN
     //    CANdevStudio/Kali = 500 kbit/s
@@ -56,92 +51,60 @@ int main(void)
 
     // 7. Start physical CAN communication
     FDCAN_Start();
-
-    UART_TxStr(USART2,"\r\n");
-    UART_TxStr(USART2,"===============================\r\n");
-    UART_TxStr(USART2,"     MAIN TEST STARTED      \r\n");
-    UART_TxStr(USART2,"===============================\r\n");
-    UART_TxStr(USART2, "Waiting for CAN ID ...\r\n");
     
-    while (1)
+    uint32_t nowMs = SystemTime_GetMs();
+
+    CAN_App_Init(nowMs);
+    DebugOutput_Init(nowMs);
+    DrivingEvents_Init();
+
+    //Read initial button state 
+    uint8_t buttonRaw = (GPIO_Read(GPIOC, 13)!= 0) ? 1U : 0U;
+    
+    uint8_t buttonStable = buttonRaw;
+    
+    //if held during startup, release before accepting a press
+    uint8_t buttonArmed = buttonRaw;
+    
+    uint32_t buttonChangedMs = nowMs;
+    
+    while(1)
     {
-        //Just for testing purposes.
-        int buttonState = GPIO_Read(GPIOC, 13);
-        if (buttonState == 0 && clearButtonArmed)
+      nowMs = SystemTime_GetMs();
+
+      //Sample the button 
+      uint8_t sample = (GPIO_Read(GPIOC,13) !=0 ) ? 1U : 0U;
+
+      if(sample != buttonRaw)
+      {
+        buttonRaw = sample;
+        buttonChangedMs = nowMs;
+
+      }
+
+      //Accept a new state after 30 ms without another change
+      if(buttonRaw != buttonStable && (uint32_t)(nowMs - buttonChangedMs) >= 30U)
+      {
+        buttonStable = buttonRaw;
+
+        if (buttonStable != 0U)
         {
-            clearDiagnosticsRequested = 1U;
-            clearButtonArmed = 0U;
-            UART_TxStr(USART2, "Button detected\r\n");
+            // Stable release: allow the next press.
+            buttonArmed = 1U;
         }
-        else if (buttonState == 1)
+        else if (buttonArmed != 0U)
         {
-            clearButtonArmed = 1U;
+            // Stable press: record exactly one clear request.
+            buttonArmed = 0U;
+            CAN_App_RequestClear();
         }
-        PrintDiagnostics();
+      }
+      CAN_App_Update(nowMs);
 
-        for (unsigned int p = 0; p < sizeof(pids) ; p++)
-        {
-          if(OBD2_RequestPID(pids[p]) == 0)
-          {
-            sprintf(buffer,"TX busy: PID 0x%02X not submitted\r\n",
-                  (unsigned int)pids[p]);
-            UART_TxStr(USART2,buffer);
-          }
-          Timer_Delay_us(TIM3, 50000);   // 50 ms: gives the ECU time to reply
-        }
+      DrivingEvents_Update();
 
-        sprintf(buffer,"Engine RPM  : %lu RPM\r\n",
-              (unsigned long)vehicleData.EngineRPM);
-        UART_TxStr(USART2,buffer);
+      speedQueueDropCount = OBD2_GetSpeedQueueDrops();
 
-        sprintf(buffer,"Speed       : %lu km/h\r\n",
-              (unsigned long)vehicleData.Speed_kmh);
-        UART_TxStr(USART2,buffer);
-
-        sprintf(buffer,"Engine Load : %u %%\r\n",
-              (unsigned int)vehicleData.EngineLoad_pct);
-        UART_TxStr(USART2,buffer);
-
-        sprintf(buffer,"Coolant Temp: %d C\r\n",
-              (int)vehicleData.CoolantTemp_C);
-        UART_TxStr(USART2,buffer);
-
-        sprintf(buffer,"Speed replies: %lu\r\n",
-              (unsigned long)speedResponseCount);
-        UART_TxStr(USART2,buffer);
-
-        sprintf(buffer,"Uptime: %lu ms\r\n",
-              (unsigned long)systemMs);
-        UART_TxStr(USART2,buffer);
-
-        
-        sprintf(buffer,"-------------------------------\r\n");
-        UART_TxStr(USART2,buffer);
-
-        for (int i = 0; i < 6; i++) 
-        {
-          Timer_Delay_us(TIM3, 50000);
-        }
-
-        if (clearDiagnosticsRequested != 0U)
-        {
-          UART_TxStr(USART2, "Attempting diagnostic clear\r\n");
-          uint8_t submitted = OBD2_RequestClearDiagnostics();
-          if (submitted != 0U)
-          {
-            clearDiagnosticsRequested = 0U;
-            UART_TxStr(USART2,"Diagnostic clear request submitted\r\n");
-                   
-          }
-         
-        }
-
-        else if(OBD2_RequestStoredDTCs()==0U)
-        {
-            UART_TxStr(USART2 ,"DTC request: TX busy\r\n");
-        }
-
-        
-     
-    }
+      DebugOutput_Update(nowMs);
+    } 
 }

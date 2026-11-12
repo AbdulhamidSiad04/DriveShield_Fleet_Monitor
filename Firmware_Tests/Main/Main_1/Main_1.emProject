@@ -64,13 +64,16 @@
     </folder>
     <folder Name="Source Files">
       <configuration Name="Common" filter="c;cpp;cxx;cc;h;s;asm;inc" />
+      <file file_name="../../../p_Lib/src/can_app.c" />
       <file file_name="../../../p_Lib/src/clock.c" />
       <file file_name="../../../p_Lib/src/debug_output.c" />
+      <file file_name="../../../p_Lib/src/driving_events.c" />
       <file file_name="../../../p_Lib/src/fdcan_driver.c" />
       <file file_name="../../../p_Lib/inc/fdcan_driver.h" />
       <file file_name="../../../p_Lib/src/gpio.c" />
       <file file_name="main.c" />
       <file file_name="../../../p_Lib/src/obd2.c" />
+      <file file_name="../../../p_Lib/src/system_time.c" />
       <file file_name="../../../p_Lib/src/timer.c" />
     </folder>
     <folder Name="System Files">
