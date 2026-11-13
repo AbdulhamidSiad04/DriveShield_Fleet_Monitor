@@ -47,3 +47,5 @@ C:\Users\junio\Documents\GitHub\DriveShield-Fleet-Monitor\software\Program\obj\D
 C:\Users\junio\Documents\GitHub\DriveShield-Fleet-Monitor\software\Program\obj\Debug\net8.0-windows\DriveShield.pdb
 C:\Users\junio\Documents\GitHub\DriveShield-Fleet-Monitor\software\Program\obj\Debug\net8.0-windows\DriveShield.genruntimeconfig.cache
 C:\Users\junio\Documents\GitHub\DriveShield-Fleet-Monitor\software\Program\obj\Debug\net8.0-windows\ref\DriveShield.dll
+C:\Users\junio\Documents\GitHub\DriveShield-Fleet-Monitor\software\Program\obj\Debug\net8.0-windows\DriveShield.Form1.resources
+C:\Users\junio\Documents\GitHub\DriveShield-Fleet-Monitor\software\Program\obj\Debug\net8.0-windows\DriveShield.csproj.GenerateResource.cache

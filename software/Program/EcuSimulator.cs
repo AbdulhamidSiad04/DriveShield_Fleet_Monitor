@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace DriveShield;
 
 public readonly record struct DiagnosticSnapshot(ushort[] Active, ushort[] Stored, bool MonitorsComplete)
@@ -16,6 +18,30 @@ public sealed class EcuSimulator
     private readonly SortedSet<ushort> stored = new();
     private bool monitorsComplete;
     private int responding = 1;
+
+    private SpeedScenario? speedScenario;
+    private readonly Stopwatch scenarioClock = new();
+
+    public void StartSpeedScenario(SpeedScenario scenario)
+    {
+        ArgumentNullException.ThrowIfNull(scenario);
+
+        lock (sync)
+        {
+            speedScenario = scenario;
+            scenarioClock.Restart();
+        }
+    }
+
+    public void StopSpeedScenario()
+    {
+        lock (sync)
+        {
+            speedScenario = null;
+            scenarioClock.Reset();
+        }
+    }
+
     public bool Responding
     {
         get => Volatile.Read(ref responding) != 0;
@@ -71,7 +97,43 @@ public sealed class EcuSimulator
                         bytes = Obd.BuildMonitorStatus(stored.Count, monitorsComplete);
                         detail = $"MIL {(stored.Count > 0 ? "ON" : "OFF")}, stored DTCs: {stored.Count}, monitors {(monitorsComplete ? "complete" : "incomplete")}";
                     }
-                    else bytes = Obd.BuildReply(request.Data[2], vehicle, out detail);
+                    else 
+                    {
+                        VehicleSnapshot responseVehicle = vehicle;
+
+                        //Scenario timing is read only for a speed request.
+                        bool scenarioSpeedReply = request.Data[2] == Obd.PidSpeed &&
+                                                  speedScenario != null;
+
+                        long elapsedMs = 0;
+                        long measuredAtMs = 0;
+                        double trueSpeed = 0;
+
+                        if (scenarioSpeedReply)
+                        {
+                            SpeedScenario scenario = speedScenario!; //This overrides the compiler's safety check.
+
+                            elapsedMs = scenarioClock.ElapsedMilliseconds;
+                            measuredAtMs = scenario.MeasurementTimeAt(elapsedMs);
+                            trueSpeed = scenario.TrueSpeedAt(elapsedMs);
+
+                            responseVehicle = vehicle with
+                            {
+                                SpeedKmh = scenario.ReportedSpeedAt(elapsedMs)
+                            };
+                        }
+
+                        bytes = Obd.BuildReply(request.Data[2], responseVehicle, out detail);
+
+                        if (scenarioSpeedReply)
+                        {
+                            detail +=
+                                $" | scenario={speedScenario!.Name}" +
+                                $" t={elapsedMs}ms" +
+                                $" true={trueSpeed:F2}km/h" +
+                                $" measuredAt={measuredAtMs}ms";
+                        }
+                    }
                     break;
                 case 0x03 when length == 1:
                     bytes = Obd.BuildStoredCodes(stored.ToArray());

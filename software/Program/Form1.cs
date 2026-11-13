@@ -24,6 +24,7 @@ public partial class Form1 : Form
         InitializeComponent();
         InitializeLogControls();
         InitializeDiagnosticControls();
+        InitializeScenarioControls();
         // The UI values are the source of truth, including immediately after startup.
         nudCoolant.Minimum = -40; nudCoolant.Maximum = 215; nudCoolant.Value = 90;
         nudLoad.Value = 20; nudLoad.Maximum = 100;
@@ -246,5 +247,145 @@ public partial class Form1 : Form
     {
         displayLog.Clear();
         rtbLog.Clear();
+    }
+
+    private void InitializeScenarioControls()
+    {
+        var scenarios = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Width = 250
+        };
+
+        scenarios.Items.AddRange(new object[]
+        {
+            "Constant: 50 km/h",
+            "Gentle acceleration: +8 km/h/s",
+            "Strong acceleration: +20 km/h/s",
+            "Strong braking: -20 km/h/s"
+        });
+
+        scenarios.SelectedIndex = 0;
+
+        var updatePeriod = new NumericUpDown
+        {
+            Minimum = 50,
+            Maximum = 1000,
+            Increment = 50,
+            Value = 100,
+            Width = 80
+        };
+
+        var run = new Button
+        {
+            Text = "Start / restart scenario",
+            AutoSize = true
+        };
+
+        var manual = new Button
+        {
+            Text = "Return to manual speed",
+            AutoSize = true
+        };
+
+        var status = new Label
+        {
+            Text = "Manual speed",
+            AutoSize = true,
+            Margin = new Padding(8, 7, 0, 0)
+        };
+        var toolbar = new FlowLayoutPanel
+        {
+            Location = new Point(12, rtbLog.Top),
+            Height = 42,
+            Width = ClientSize.Width - 24,
+            Anchor =
+            AnchorStyles.Top |
+            AnchorStyles.Left |
+            AnchorStyles.Right,
+            WrapContents = false,
+            AutoScroll = true
+        };
+
+        toolbar.Controls.AddRange(new Control[]
+        {
+            scenarios,
+            new Label
+            {
+                Text = "ECU update (ms):",
+                AutoSize = true,
+                Margin = new Padding(8, 7, 0, 0)
+            },
+            updatePeriod,
+            run,
+            manual,
+            status
+        });
+        int previousBottom = rtbLog.Bottom;
+
+        Controls.Add(toolbar);
+
+        rtbLog.Top = toolbar.Bottom + 6;
+        rtbLog.Height = Math.Max(
+            100,
+            previousBottom - rtbLog.Top);
+
+        run.Click += (_, _) =>
+        {
+            if (Volatile.Read(ref connectionState) != "Connected")
+            {
+                Enqueue("Connect the adapter before starting a scenario.");
+                return;
+            }
+
+            if (!ecu.Responding)
+            {
+                Enqueue("Enable ECU responses before starting a scenario.");
+                return;
+            }
+            int periodMs = (int)updatePeriod.Value;
+
+            SpeedScenario scenario = scenarios.SelectedIndex switch
+            {
+                1 => new(
+                    "Gentle acceleration", 50, 74, 3000, periodMs),
+
+                2 => new(
+                    "Strong acceleration", 50, 110, 3000, periodMs),
+
+                3 => new(
+                    "Strong braking", 90, 30, 3000, periodMs),
+
+                _ => new(
+                    "Constant speed", 50, 50, 3000, periodMs)
+            };
+
+            ecu.StartSpeedScenario(scenario);
+
+            // The manual control is inactive during a scenario.
+            nudSpeed.Enabled = false;
+
+            status.Text = $"Scenario active: {scenario.Name}";
+
+            Enqueue(
+           $"Started {scenario.Name}: " +
+           $"hold {scenario.StartKmh} km/h for 2 seconds, " +
+           $"ramp to {scenario.EndKmh} km/h over 3 seconds, " +
+           $"then hold. ECU update={periodMs} ms.");
+
+
+        };
+
+        manual.Click += (_, _) =>
+        {
+            ecu.StopSpeedScenario();
+            nudSpeed.Enabled = true;
+            UpdateVehicle();
+
+            status.Text = "Manual speed";
+
+            Enqueue(
+                $"Manual speed restored: {nudSpeed.Value} km/h.");
+        };
     }
 }

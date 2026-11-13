@@ -11,7 +11,8 @@
 #include "driving_events.h"
 
 
-
+static volatile DrivingEvent_t lastDrivingEvent;
+static volatile uint32_t drivingEventRecords = 0U;
 static volatile uint32_t speedQueueDropCount = 0U;
 char buffer[100];
 
@@ -102,6 +103,14 @@ int main(void)
       CAN_App_Update(nowMs);
 
       DrivingEvents_Update();
+
+      DrivingEvent_t completed;
+
+      if (DrivingEvents_PopEvent(&completed) != 0U)
+      {
+          lastDrivingEvent = completed;
+          drivingEventRecords++;
+      }
 
       speedQueueDropCount = OBD2_GetSpeedQueueDrops();
 
