@@ -44,15 +44,33 @@
   <Trace enabled="Yes"/>
  </TraceWindow>
  <Watch1>
-  <Watches active="1" update="Never">
-   <Watchpoint expression="clearDiagnosticsRequested" name="clearDiagnosticsRequested" radix="-1" linenumber="9" filename="main.c"/>
+  <Watches active="0" update="Never">
+   <Watchpoint expression="clearDiagnosticsRequested" name="clearDiagnosticsRequested" radix="-1" linenumber="16" filename="main.c"/>
    <Watchpoint expression="vehicleDiagnostics.ClearResponseCount" name="vehicleDiagnostics.ClearResponseCount" radix="-1" linenumber="0" filename="../Main_1"/>
    <Watchpoint expression="vehicleDiagnostics.MilOn" name="vehicleDiagnostics.MilOn" radix="-1" linenumber="0" filename="../Main_1"/>
-   <Watchpoint expression="vehicleDiagnostics.ReportedStoredCount" name="vehicleDiagnostics.ReportedStoredCount" radix="-1" linenumber="9" filename="main.c"/>
+   <Watchpoint expression="vehicleDiagnostics.ReportedStoredCount" name="vehicleDiagnostics.ReportedStoredCount" radix="-1" linenumber="16" filename="main.c"/>
+   <Watchpoint expression="canAppStats" name="canAppStats" radix="16" linenumber="18" filename="../../../p_Lib/inc/can_app.h"/>
+   <Watchpoint expression="speedResponseCount" name="speedResponseCount" radix="16" linenumber="49" filename="../../../p_Lib/inc/obd2.h"/>
+   <Watchpoint expression="vehicleData" name="vehicleData" radix="16" linenumber="47" filename="../../../p_Lib/inc/obd2.h"/>
+   <Watchpoint expression="vehicleDiagnostics" name="vehicleDiagnostics" radix="16" linenumber="48" filename="../../../p_Lib/inc/obd2.h"/>
+   <Watchpoint expression="acquiredSpeedSample" name="acquiredSpeedSample" radix="16" linenumber="15" filename="main.c"/>
+   <Watchpoint expression="acquiredSpeedCount" name="acquiredSpeedCount" radix="16" linenumber="16" filename="main.c"/>
+   <Watchpoint expression="speedQueueDropCount" name="speedQueueDropCount" radix="16" linenumber="16" filename="main.c"/>
+   <Watchpoint expression="drivingEventsStats" name="drivingEventsStats" radix="16" linenumber="31" filename="../../../p_Lib/src/driving_events.c"/>
   </Watches>
  </Watch1>
  <Watch2>
-  <Watches active="0" update="Never"/>
+  <Watches active="1" update="Never">
+   <Watchpoint expression="drivingEventsStats.WindowDeltaKmhPerSec" name="drivingEventsStats.WindowDeltaKmhPerSec" radix="16" linenumber="0" filename=""/>
+   <Watchpoint expression="drivingEventsStats.WindowValid" name="drivingEventsStats.WindowValid" radix="16" linenumber="0" filename=""/>
+   <Watchpoint expression="drivingEventsStats.WindowSlopeKmhPerSec" name="drivingEventsStats.WindowSlopeKmhPerSec" radix="16" linenumber="0" filename=""/>
+   <Watchpoint expression="drivingEventsStats.AccelerationEvents" name="drivingEventsStats.AccelerationEvents" radix="16" linenumber="0" filename=""/>
+   <Watchpoint expression="drivingEventsStats.ActiveEvent" name="drivingEventsStats.ActiveEvent" radix="16" linenumber="0" filename=""/>
+   <Watchpoint expression="drivingEventsStats.BrakingEvents" name="drivingEventsStats.BrakingEvents" radix="16" linenumber="0" filename=""/>
+   <Watchpoint expression="drivingEventsStats.EventsFinalized" name="drivingEventsStats.EventsFinalized" radix="16" linenumber="0" filename=""/>
+   <Watchpoint expression="drivingEventsStats.EventQueueDrops" name="drivingEventsStats.EventQueueDrops" radix="16" linenumber="0" filename=""/>
+   <Watchpoint expression="drivingEventsStats.AccelerationCandidatePairs" name="drivingEventsStats.AccelerationCandidatePairs" radix="-1" linenumber="0" filename=""/>
+  </Watches>
  </Watch2>
  <Watch3>
   <Watches active="0" update="Never"/>
@@ -61,15 +79,23 @@
   <Watches active="0" update="Never"/>
  </Watch4>
  <Files>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="19" useTextEdit="1" path="main.c" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="252" useTextEdit="1" path="../../../p_Lib/src/fdcan_driver.c" left="0" top="286" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="71" useTextEdit="1" path="main.c" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="252" useTextEdit="1" path="../../../p_Lib/src/fdcan_driver.c" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="2" useTextEdit="1" path="../../../p_Lib/inc/fdcan_driver.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="229" useTextEdit="1" path="../../../p_Lib/src/timer.c" left="0" top="200" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="30" y="1203" useTextEdit="1" path="CMSIS_5/CMSIS/Core/Include/cmsis_gcc.h" left="0" top="1183" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="429" useTextEdit="1" path="../../../p_Lib/src/gpio.c" left="0" top="399" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="1207" useTextEdit="1" path="CMSIS_5/CMSIS/Core/Include/cmsis_gcc.h" left="0" top="1183" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="109" useTextEdit="1" path="../../../p_Lib/src/gpio.c" left="0" top="94" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../p_Lib/inc/gpio.h" left="0" top="44" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="232" useTextEdit="1" path="../../../p_Lib/src/obd2.c" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="16" useTextEdit="1" path="../../../p_Lib/inc/obd2.h" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="20" y="43" useTextEdit="1" path="../../../p_Lib/inc/obd2.h" left="0" top="21" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="6" y="7" useTextEdit="1" path="../../../p_Lib/inc/system_time.h" left="0" top="0" codecName=""/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="11" useTextEdit="1" path="../../../p_Lib/src/system_time.c" left="0" top="0" codecName=""/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="35" y="17" useTextEdit="1" path="../../../p_Lib/inc/can_app.h" left="0" top="8" codecName=""/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="120" useTextEdit="1" path="../../../p_Lib/src/can_app.c" left="0" top="0" codecName=""/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="24" useTextEdit="1" path="../../../p_Lib/inc/debug_output.h" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="44" useTextEdit="1" path="../../../p_Lib/src/debug_output.c" left="0" top="29" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="5" y="68" useTextEdit="1" path="../../../p_Lib/src/obd2.c" left="0" top="85" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="19" y="3" useTextEdit="1" path="../../../p_Lib/inc/driving_events.h" left="0" top="0" codecName=""/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="107" useTextEdit="1" path="../../../p_Lib/src/driving_events.c" left="0" top="86" codecName=""/>
  </Files>
  <EMStudioWindow activeProject="Main_1" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="C:/Users/junio/Documents/GitHub/DriveShield-Fleet-Monitor/p_Lib/src" debugSearchPath="" autoConnectCapabilities="3199"/>
 </session>

@@ -1,7 +1,6 @@
 #include "stm32g0b1xx.h"
 #include "clock.h"
 #include "gpio.h"
-#include "exti.h"
 #include "neo_m8.h"
 #include <stdio.h>
 
@@ -11,9 +10,9 @@
 #define PC_RX_PIN     3     /* USART2_RX AF1 */
 
 #define GPS_TX_PORT   GPIOC
-#define GPS_TX_PIN    4     /* USART1_TX AF1 */
+#define GPS_TX_PIN    11     /* USART1_TX AF1 */
 #define GPS_RX_PORT   GPIOC
-#define GPS_RX_PIN    5     /* USART1_RX AF1 */
+#define GPS_RX_PIN    10     /* USART1_RX AF1 */
 
 #define GPS_PPS_PORT  GPIOC
 #define GPS_PPS_PIN   6     /* EXTI6 */
@@ -55,7 +54,7 @@ int main(void)
     GPIO_InitAlternateF(GPS_TX_PORT, GPS_TX_PIN, 1);
     GPIO_InitAlternateF(GPS_RX_PORT, GPS_RX_PIN, 1);
     
-    NEO_M8_Init(USART1, GPS_PPS_PORT, GPS_PPS_PIN);
+    NEO_M8_Init(USART3, GPS_PPS_PORT, GPS_PPS_PIN);
 
     printf("System Initialized. Waiting for GPS data...\r\n");
 
@@ -64,13 +63,13 @@ int main(void)
         NEO_M8_Process();
 
         /* Print the parsed data every second to see live updates */
-        delay_ms(1000); 
+        
         
         uint16_t current_dma_pos = 512 - DMA1_Channel2->CNDTR;
 
         printf("Fix: %d | PPS: %lu | DMA Pos: %u | Buf: %c%c%c%c\r\n", 
                NEO_M8_Data.fix_valid,
-               NEO_M8_Data.last_pps_ticks,
+               (unsigned long)NEO_M8_Data.last_pps_ticks,
                current_dma_pos,
                rx_buffer[0] >= 32 ? rx_buffer[0] : '?', 
                rx_buffer[1] >= 32 ? rx_buffer[1] : '?',

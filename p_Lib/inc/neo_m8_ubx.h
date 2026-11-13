@@ -52,13 +52,71 @@ typedef struct {
 //The total UBX message size is 100 bytes (92 payload + 8 framing bytes)
 #define UBX_PVT_FRAME_LEN 100
 
-//Globals
-extern uint8_t rx_buffer[];
-extern UBX_NAV_PVT_t NEO_M8_PVT;
+
+//DMA receives into this larger circular buffer
+#define NEO_M8_RX_SIZE 2048U 
+
+//Maximum permitted time between calls to NEO_M8_Process() for the purpose of service deadline
+#define NEO_M8_SERVICE_LIMIT_MS 100U
+
+//Previously received navigation solution becomes stale when no new valid NAV-PVT has arrived for more than 2500 ms.
+#define NEO_M8_STALE_MS 2500U
+
+//Diagnostic information for Watch and debug output
+typedef struct
+{
+    uint32_t BytesProcessed;  /* Bytes passed into our packet parser. */
+    uint32_t PvtPackets;      /* Accepted NAV-PVT packets. */
+    uint32_t ChecksumErrors;  /* NAV-PVT candidates with bad checksums. */
+    uint32_t OtherHeaders;    /* UBX-looking headers that are not our PVT format. */
+
+    uint32_t UartErrors;      /* Observed UART error occurrences. */
+    uint32_t DmaErrors;       /* Observed DMA transfer errors. */
+    uint32_t ServiceGaps;     /* Calls separated by more than our service limit. */
+
+    uint32_t LastPvtMs;       /* STM32 processing time of latest accepted PVT. */
+    uint32_t LastByteMs;      /* STM32 processing time of latest parsed byte. */
+
+    uint8_t HasPvt;           /* A usable packet has arrived since reset/discard. */
+    uint8_t Fresh;            /* Latest accepted packet is recent enough. */
+    uint8_t PositionValid;    /* Fresh packet contains an acceptable position fix. */
+    uint8_t UtcValid;         /* Fresh packet reports valid, resolved UTC. */
+    uint8_t InitOK;           /* Hardware initialization completed. */
+
+} NEO_M8_Stats_t;
+
+extern volatile NEO_M8_Stats_t NEO_M8_Stats;
+extern volatile UBX_NAV_PVT_t NEO_M8_PVT;
+
+#ifndef NEO_M8_HOST_TEST
+
+extern volatile uint8_t rx_buffer[NEO_M8_RX_SIZE];
 
 //Functions
-void NEO_M8_Init(USART_TypeDef* uart);
-uint8_t NEO_M8_Process(void);
-void NEO_M8_Timeout_IRQHandler(void);
+/**
+ * @brief 
+ * Initialize GPS reception.
+ * @param uart USART3 for this version.
+ * @param uart_clock_hz actual USART peripheral clock frequency.
+ * Returns 1 on successful initialization, otherwise 0.
+ */
+uint8_t NEO_M8_Init(USART_TypeDef* uart, uint32_t uart_clock_hz);
+
+/**
+ * @brief 
+ *  Process bytes already received by DMA.
+ * @param now_ms current millisecond timestamp from the application.
+ * @return uint8_t 
+ *  Returns 1 if this call accepted at least one NAV-PVT packet.
+ *  Returns 0 otherwise
+ */
+uint8_t NEO_M8_Process(uint32_t now_ms);
+
+#else
+void NEO_M8_TestReset(void);
+void NEO_M8_TestFeed(uint8_t byte, uint32_t now_ms);
+void NEO_M8_TestFreshness(uint32_t now_ms);
+
 
 #endif 
+#endif /* NEO_M8_UBX_H */

@@ -45,7 +45,7 @@
       target_reset_script="Reset();" />
     <configuration
       Name="Debug"
-      c_user_include_directories="$(ProjectDir)/../Lib/inc" />
+      c_user_include_directories="$(ProjectDir)/../../p_Lib/inc" />
     <folder Name="CMSIS Files">
       <file file_name="STM32G0xx/Device/Include/stm32g0xx.h" />
       <file file_name="STM32G0xx/Device/Source/system_stm32g0xx.c">
@@ -62,10 +62,10 @@
     </folder>
     <folder Name="Source Files">
       <configuration Name="Common" filter="c;cpp;cxx;cc;h;s;asm;inc" />
-      <file file_name="../Lib/src/clock.c" />
-      <file file_name="../Lib/src/gpio.c" />
+      <file file_name="../../p_Lib/src/clock.c" />
+      <file file_name="../../p_Lib/src/gpio.c" />
       <file file_name="main.c" />
-      <file file_name="../Lib/src/neo_m8_ubx.c" />
+      <file file_name="../../p_Lib/src/neo_m8_ubx.c" />
     </folder>
     <folder Name="System Files">
       <file file_name="SEGGER_THUMB_Startup.s" />

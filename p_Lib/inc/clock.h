@@ -83,4 +83,9 @@ typedef enum PllRangeTypedef__
   void Clock_InitPll(PllRange pllRange);
   void Clock_EnableOutput(MCO_Select mcoSel, MCO_Div mcoDiv);
   void Clock_LSE_Init(void);
+
+  // 0 = oscillator/access not ready; call again.
+  //1 = LSE and RTC clock are ready.
+  //-1 = existing clock configuration conflicts with this setup.
+  int8_t Clock_LSE_Poll(void);
   #endif /* CLOCK_H */

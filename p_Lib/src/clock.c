@@ -143,3 +143,68 @@ void Clock_LSE_Init(void)
     //enable rtc
     RCC->BDCR |= RCC_BDCR_RTCEN;
 }
+
+int8_t Clock_LSE_Poll(void)
+{
+
+    uint32_t source;  // Holds the currently selected RTC clock source.
+
+    // Enable access to power-control and RTC registers.
+    RCC->APBENR1 |= RCC_APBENR1_PWREN |
+                   RCC_APBENR1_RTCAPBEN;
+
+    // Read back after enabling the peripheral clocks.
+    (void)RCC->APBENR1;
+   
+    // Request permission to modify the protected backup domain.
+    PWR->CR1 |= PWR_CR1_DBP;
+
+    // Return immediately if access has not become available yet.
+    if (!(PWR->CR1 & PWR_CR1_DBP))
+    {
+        return 0;
+    }
+
+    // Extract the current RTC clock-source selection.
+    source = RCC->BDCR & RCC_BDCR_RTCSEL;
+
+    /*
+     * Accept either:
+     * - no source selected yet;
+     * - LSE already selected.
+     *
+     * Changing another selected source requires a backup-domain reset.
+     * We report the conflict instead of silently resetting that domain.
+     */
+    if (source != 0U && source != RCC_BDCR_RTCSEL_0)
+    {
+        return -1;
+    }
+
+    // This setup expects a crystal, not an externally driven clock.
+    if (RCC->BDCR & RCC_BDCR_LSEBYP)
+    {
+        return -1;
+    }
+
+    // Start the low-speed external oscillator.
+    RCC->BDCR |= RCC_BDCR_LSEON;
+
+    // Let main continue processing GPS while the oscillator starts.
+    if (!(RCC->BDCR & RCC_BDCR_LSERDY))
+    {
+        return 0;
+    }
+
+    // Select LSE only if no RTC clock source was previously selected.
+    if (source == 0U)
+    {
+        RCC->BDCR |= RCC_BDCR_RTCSEL_0;
+    }
+
+    // Enable the RTC clock.
+    RCC->BDCR |= RCC_BDCR_RTCEN;
+
+    return 1;
+
+}

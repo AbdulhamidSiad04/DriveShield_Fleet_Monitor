@@ -45,7 +45,7 @@
       target_reset_script="Reset();" />
     <configuration
       Name="Debug"
-      c_user_include_directories="$(ProjectDir)/../Lib/inc"
+      c_user_include_directories="$(ProjectDir)/../../p_Lib/inc"
       linker_printf_fmt_level="long"
       linker_printf_fp_enabled="Float"
       linker_printf_width_precision_supported="Yes" />
@@ -65,12 +65,11 @@
     </folder>
     <folder Name="Source Files">
       <configuration Name="Common" filter="c;cpp;cxx;cc;h;s;asm;inc" />
-      <file file_name="../Lib/src/clock.c" />
-      <file file_name="../Lib/src/exti.c" />
-      <file file_name="../Lib/src/gpio.c" />
+      <file file_name="../../p_Lib/src/clock.c" />
+      <file file_name="../../p_Lib/src/exti.c" />
+      <file file_name="../../p_Lib/src/gpio.c" />
       <file file_name="main.c" />
-      <file file_name="../Lib/src/neo_m8.c" />
-      <file file_name="../Lib/src/timer.c" />
+      <file file_name="../../p_Lib/src/neo_m8.c" />
     </folder>
     <folder Name="System Files">
       <file file_name="SEGGER_THUMB_Startup.s" />
