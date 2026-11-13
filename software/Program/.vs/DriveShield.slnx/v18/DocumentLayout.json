@@ -7,7 +7,7 @@
       "RelativeMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|c:\\users\\junio\\documents\\github\\driveshield-fleet-monitor\\software\\program\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "AbsoluteMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|C:\\Users\\junio\\Documents\\GitHub\\DriveShield-Fleet-Monitor\\software\\Program\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
       "RelativeMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
     },
     {
@@ -58,8 +58,7 @@
               "ToolTip": "C:\\Users\\junio\\Documents\\GitHub\\DriveShield-Fleet-Monitor\\software\\Program\\Form1.cs [Design]",
               "RelativeToolTip": "Form1.cs [Design]",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-13T00:37:22.901Z",
-              "EditorCaption": " [Design]"
+              "WhenOpened": "2026-11-13T00:37:22.901Z"
             },
             {
               "$type": "Document",
@@ -71,8 +70,7 @@
               "RelativeToolTip": "EcuSimulator.cs",
               "ViewState": "AgIAAGoAAAAAAAAAAAAAwHkAAAA7AAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-13T00:26:14.348Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-13T00:26:14.348Z"
             },
             {
               "$type": "Document",
@@ -84,8 +82,7 @@
               "RelativeToolTip": "SpeedScenario.cs",
               "ViewState": "AgIAAEAAAAAAAAAAAADwv1UAAAAqAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-13T00:17:45.07Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-13T00:17:45.07Z"
             }
           ]
         }

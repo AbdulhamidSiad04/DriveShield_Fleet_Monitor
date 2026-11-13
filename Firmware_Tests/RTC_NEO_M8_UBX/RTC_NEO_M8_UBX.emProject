@@ -47,7 +47,8 @@
       Name="Debug"
       c_user_include_directories="$(ProjectDir)/../../p_Lib/inc"
       linker_printf_fp_enabled="Float"
-      linker_printf_width_precision_supported="Yes" />
+      linker_printf_width_precision_supported="Yes"
+      speed="4000" />
     <folder Name="CMSIS Files">
       <file file_name="STM32G0xx/Device/Include/stm32g0xx.h" />
       <file file_name="STM32G0xx/Device/Source/system_stm32g0xx.c">
