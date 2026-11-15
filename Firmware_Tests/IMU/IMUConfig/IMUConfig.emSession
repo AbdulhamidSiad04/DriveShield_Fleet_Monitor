@@ -59,18 +59,18 @@
   <Watches active="0" update="Never"/>
  </Watch4>
  <Files>
-  <SessionOpenFile windowGroup="DockEditLeft" x="21" y="32" useTextEdit="1" path="main.c" left="0" selected="1" top="24" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="2" y="70" useTextEdit="1" path="STM32G0xx/Device/Include/stm32g031xx.h" left="0" top="55" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="24" y="10" useTextEdit="1" path="../../../Lib/clock.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="24" y="13" useTextEdit="1" path="../../../Lib/gpio.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="12" useTextEdit="1" path="../../../Lib/i2c.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="24" y="11" useTextEdit="1" path="../../../Lib/timer.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="2" y="19" useTextEdit="1" path="../../../Lib/usart.h" left="0" top="9" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="22" y="16" useTextEdit="1" path="../../../Lib/gpio.c" left="0" top="16" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../Lib/usart.c" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../Lib/timer.c" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="58" useTextEdit="1" path="main.c" left="0" selected="1" top="46" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="117" y="1333" useTextEdit="1" path="STM32G0xx/Device/Include/stm32g031xx.h" left="0" top="1326" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="2" y="10" useTextEdit="1" path="../../../Lib/clock.h" left="0" top="3" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="26" y="13" useTextEdit="1" path="../../../Lib/gpio.h" left="0" top="12" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="2" y="13" useTextEdit="1" path="../../../Lib/i2c.h" left="0" top="9" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="2" y="12" useTextEdit="1" path="../../../Lib/timer.h" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="2" y="14" useTextEdit="1" path="../../../Lib/usart.h" left="0" top="3" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="22" y="16" useTextEdit="1" path="../../../Lib/gpio.c" left="0" top="7" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../Lib/usart.c" left="0" top="12" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../Lib/timer.c" left="0" top="6" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../Lib/i2c.c" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="16" y="24" useTextEdit="1" path="../../../Lib/clock.c" left="0" top="24" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="27" y="5" useTextEdit="1" path="../../../Lib/clock.c" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="2" y="111" useTextEdit="1" path="../../../p_Lib/inc/gpio.h" left="0" top="101" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="5" y="142" useTextEdit="1" path="../../../Lib/ASM330LHB.c" left="0" top="125" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="111" useTextEdit="1" path="../../../Lib/ASM330LHB.h" left="0" top="81" codecName="Default"/>
