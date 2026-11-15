@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "vehicleId": "DS001",
+  "events": [
+    {
+      "eventId": "DS001-20261115033002-1",
+      "type": "HARSH_BRAKE",
+      "recordedAt": "2026-11-15T03:30:02Z",
+      "position": { "latitude": 53.5462, "longitude": -113.4939, "fixValid": true },
+      "speedChangeKmh": -21
+    },
+    {
+      "eventId": "DS001-20261115033010-2",
+      "type": "SHARP_CORNER",
+      "recordedAt": "2026-11-15T03:30:10Z",
+      "position": { "latitude": 53.5468, "longitude": -113.4945, "fixValid": true },
+      "peakLateralMg": 520,
+      "peakYawDps": 180,
+      "durationMs": 640
+    }
+  ]
+}

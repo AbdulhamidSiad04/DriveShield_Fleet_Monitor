@@ -9,6 +9,8 @@ namespace DriveShield_WebServer
             var builder = WebApplication.CreateBuilder(args);
             // FOR CORS issue, webpage runs on a different port than the server
             builder.Services.AddCors();
+            // starts the mqtt listener in the background with the server
+            builder.Services.AddHostedService<MqttListener>();
             var app = builder.Build();
 
             app.UseCors(x => x.AllowAnyMethod()
@@ -25,6 +27,13 @@ namespace DriveShield_WebServer
                 List<List<string>> data = Vehicles.GetVehicles();
                 return new { data = data };
             });
+
+            //// TEMP test for trips, will delete later
+            //app.MapGet("/TestTrip", () =>
+            //{
+            //    int tripId = Trips.GetOrStartTrip("DS001", DateTime.UtcNow);
+            //    return new { tripId = tripId };
+            //});
 
             app.Run();
         }

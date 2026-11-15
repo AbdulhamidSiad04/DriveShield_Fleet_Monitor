@@ -12,7 +12,7 @@ namespace DriveShield_WebServer
         // runs a SELECT and gives back the ListListString format from class
         // returnData[0] = header row like ["VehicleId","Name","DriverName"]
         // returnData[1], returnData[2] ... = data rows like ["DS001","Bench unit","Test Driver"]
-        public static List<List<string>> RunQuery(string query, Dictionary<string, object>? parameters = null)
+        public static List<List<string>> RunQuery(string query, Dictionary<string, object?>? parameters = null)
         {
             List<List<string>> returnData = new List<List<string>>();
             using (SqlConnection connection = new SqlConnection(connStr))
@@ -21,11 +21,7 @@ namespace DriveShield_WebServer
                 using (SqlCommand comm = new SqlCommand(query, connection))
                 {
                     // adds the @ parameters if there is any, stops sql injection
-                    if (parameters != null)
-                    {
-                        foreach (var p in parameters)
-                            comm.Parameters.AddWithValue(p.Key, p.Value);
-                    }
+                    AddParams(comm, parameters);
                     using (SqlDataReader reader = comm.ExecuteReader())
                     {
                         // header row
@@ -48,6 +44,48 @@ namespace DriveShield_WebServer
                 }
             }
             return returnData;
+        }
+
+        // for INSERT / UPDATE / DELETE, gives back how many rows got changed
+        public static int RunNonQuery(string query, Dictionary<string, object?>? parameters = null)
+        {
+            using (SqlConnection connection = new SqlConnection(connStr))
+            {
+                connection.Open();
+                using (SqlCommand comm = new SqlCommand(query, connection))
+                {
+                    AddParams(comm, parameters);
+                    return comm.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // for queries that give back one value, like a new TripId
+        // gives back null if nothing was found
+        public static object? RunScalar(string query, Dictionary<string, object?>? parameters = null)
+        {
+            using (SqlConnection connection = new SqlConnection(connStr))
+            {
+                connection.Open();
+                using (SqlCommand comm = new SqlCommand(query, connection))
+                {
+                    AddParams(comm, parameters);
+                    object? result = comm.ExecuteScalar();
+                    if (result == DBNull.Value)
+                        return null;
+                    return result;
+                }
+            }
+        }
+
+        // adds the @ parameters, stops sql injection
+        // null turns into DBNull so empty columns save as NULL
+        static void AddParams(SqlCommand comm, Dictionary<string, object?>? parameters)
+        {
+            if (parameters == null)
+                return;
+            foreach (var p in parameters)
+                comm.Parameters.AddWithValue(p.Key, p.Value ?? DBNull.Value);
         }
     }
 }
