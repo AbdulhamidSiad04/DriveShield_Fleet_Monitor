@@ -1,0 +1,86 @@
+servo ready, centered
+IMU init OK
+Keep rig still, calibrating gyro...
+Rig moved, retrying...
+Rig moved, retrying...
+Gyro bias (mdps): x=412 y=-754 z=138
+Lateral offset at rest: -59 mg (subtracted)
+r = 170 mm, threshold 400 mg + 10 dps for 298 ms
+#CORNER  peak lat=714 mg, peak yaw=365 dps, duration=509 ms
+SHARP  #1 to 2400us | cmd 360 dps pred 684 mg | gz peak 365 dps, lat there 704 mg, physics 703 mg (+0%)
+        peak lat 714 mg, longest above thr 509 ms | event YES, expected YES -> PASS
+#CORNER  peak lat=716 mg, peak yaw=369 dps, duration=509 ms
+SHARP  #2 to 600us | cmd 360 dps pred 684 mg | gz peak -369 dps, lat there 686 mg, physics 718 mg (-4%)
+        peak lat 716 mg, longest above thr 509 ms | event YES, expected YES -> PASS
+#CORNER  peak lat=740 mg, peak yaw=372 dps, duration=509 ms
+SHARP  #3 to 2400us | cmd 360 dps pred 684 mg | gz peak 372 dps, lat there 740 mg, physics 730 mg (+1%)
+        peak lat 740 mg, longest above thr 509 ms | event YES, expected YES -> PASS
+#CORNER  peak lat=726 mg, peak yaw=373 dps, duration=519 ms
+SHARP  #4 to 600us | cmd 360 dps pred 684 mg | gz peak -373 dps, lat there 726 mg, physics 734 mg (-1%)
+        peak lat 726 mg, longest above thr 519 ms | event YES, expected YES -> PASS
+MEDIUM #1 to 2400us | cmd 200 dps pred 211 mg | gz peak 213 dps, lat there 331 mg, physics 239 mg (+38%)
+        peak lat 331 mg, longest above thr 0 ms | event no , expected no  -> PASS
+MEDIUM #2 to 600us | cmd 200 dps pred 211 mg | gz peak -219 dps, lat there 230 mg, physics 253 mg (-9%)
+        peak lat 326 mg, longest above thr 0 ms | event no , expected no  -> PASS
+MEDIUM #3 to 2400us | cmd 200 dps pred 211 mg | gz peak 211 dps, lat there 248 mg, physics 235 mg (+5%)
+        peak lat 300 mg, longest above thr 0 ms | event no , expected no  -> PASS
+MEDIUM #4 to 600us | cmd 200 dps pred 211 mg | gz peak -217 dps, lat there 263 mg, physics 248 mg (+6%)
+        peak lat 317 mg, longest above thr 0 ms | event no , expected no  -> PASS
+GENTLE #1 to 2400us | cmd 90 dps pred 42 mg | gz peak 105 dps, lat there 82 mg, physics 58 mg (+41%)
+        peak lat 89 mg, longest above thr 0 ms | event no , expected no  -> PASS
+GENTLE #2 to 600us | cmd 90 dps pred 42 mg | gz peak -103 dps, lat there 80 mg, physics 56 mg (+42%)
+        peak lat 81 mg, longest above thr 0 ms | event no , expected no  -> PASS
+GENTLE #3 to 2400us | cmd 90 dps pred 42 mg | gz peak 110 dps, lat there 127 mg, physics 63 mg (+101%)
+        peak lat 127 mg, longest above thr 0 ms | event no , expected no  -> PASS
+GENTLE #4 to 600us | cmd 90 dps pred 42 mg | gz peak -106 dps, lat there 56 mg, physics 59 mg (-5%)
+        peak lat 75 mg, longest above thr 0 ms | event no , expected no  -> PASS
+#DONE  12 of 12 sweeps passed. reset to run again
+Gyro bias (mdps): x=396 y=-747 z=119
+Lateral offset at rest: 102 mg (subtracted)
+r = 170 mm, threshold 400 mg + 10 dps for 298 ms
+
+
+servo ready, centered
+IMU init OK
+Keep rig still, calibrating gyro...
+Rig moved, retrying...
+Rig moved, retrying...
+Rig moved, retrying...
+Rig moved, retrying...
+servo ready, centered
+IMU init OK
+Keep rig still, calibrating gyro...
+Rig moved, retrying...
+Gyro bias (mdps): x=395 y=-752 z=122
+Lateral offset at rest: 0 mg (subtracted)
+r = 170 mm, threshold 400 mg + 10 dps for 298 ms
+#CORNER  peak lat=744 mg, peak yaw=369 dps, duration=509 ms
+SHARP  #1 to 2400us | cmd 360 dps pred 684 mg | gz peak 369 dps, lat there 742 mg, physics 718 mg (+3%)
+        peak lat 744 mg, longest above thr 509 ms | event YES, expected YES -> PASS
+#CORNER  peak lat=741 mg, peak yaw=376 dps, duration=519 ms
+SHARP  #2 to 600us | cmd 360 dps pred 684 mg | gz peak -376 dps, lat there 724 mg, physics 746 mg (-2%)
+        peak lat 741 mg, longest above thr 519 ms | event YES, expected YES -> PASS
+#CORNER  peak lat=755 mg, peak yaw=374 dps, duration=519 ms
+SHARP  #3 to 2400us | cmd 360 dps pred 684 mg | gz peak 374 dps, lat there 754 mg, physics 738 mg (+2%)
+        peak lat 755 mg, longest above thr 519 ms | event YES, expected YES -> PASS
+#CORNER  peak lat=735 mg, peak yaw=372 dps, duration=509 ms
+SHARP  #4 to 600us | cmd 360 dps pred 684 mg | gz peak -372 dps, lat there 704 mg, physics 730 mg (-3%)
+        peak lat 735 mg, longest above thr 509 ms | event YES, expected YES -> PASS
+MEDIUM #1 to 2400us | cmd 200 dps pred 211 mg | gz peak 215 dps, lat there 262 mg, physics 244 mg (+7%)
+        peak lat 291 mg, longest above thr 0 ms | event no , expected no  -> PASS
+MEDIUM #2 to 600us | cmd 200 dps pred 211 mg | gz peak -219 dps, lat there 285 mg, physics 253 mg (+12%)
+        peak lat 344 mg, longest above thr 0 ms | event no , expected no  -> PASS
+MEDIUM #3 to 2400us | cmd 200 dps pred 211 mg | gz peak 209 dps, lat there 220 mg, physics 230 mg (-4%)
+        peak lat 329 mg, longest above thr 0 ms | event no , expected no  -> PASS
+MEDIUM #4 to 600us | cmd 200 dps pred 211 mg | gz peak -213 dps, lat there 235 mg, physics 239 mg (-1%)
+        peak lat 302 mg, longest above thr 0 ms | event no , expected no  -> PASS
+GENTLE #1 to 2400us | cmd 90 dps pred 42 mg | gz peak 104 dps, lat there 135 mg, physics 57 mg (+136%)
+        peak lat 135 mg, longest above thr 0 ms | event no , expected no  -> PASS
+GENTLE #2 to 600us | cmd 90 dps pred 42 mg | gz peak -108 dps, lat there 68 mg, physics 61 mg (+11%)
+        peak lat 91 mg, longest above thr 0 ms | event no , expected no  -> PASS
+GENTLE #3 to 2400us | cmd 90 dps pred 42 mg | gz peak 103 dps, lat there 79 mg, physics 56 mg (+41%)
+        peak lat 89 mg, longest above thr 0 ms | event no , expected no  -> PASS
+GENTLE #4 to 600us | cmd 90 dps pred 42 mg | gz peak -108 dps, lat there 62 mg, physics 61 mg (+1%)
+        peak lat 88 mg, longest above thr 0 ms | event no , expected no  -> PASS
+#DONE  12 of 12 sweeps passed. reset to run again
+
