@@ -29,4 +29,51 @@ int ESP32_WaitForOK(void);
 int ESP32_TestAT(void);
 
 void ESP32_AT_Test(void);
+
+/*
+ * Receive-buffer statistics.
+ *
+ * These counters help distinguish:
+ *   hardware reception errors;
+ *   software-buffer overflow;
+ *   successful byte reception.
+ */
+typedef struct
+{
+    uint32_t BytesReceived; /* Error-free bytes read from the UART. */
+    uint32_t BytesQueued;   /* Bytes successfully placed in our RAM buffer. */
+    uint32_t BufferDrops;   /* Bytes discarded because that buffer was full. */
+    uint32_t ErrorEvents;   /* Times the interrupt observed UART errors. */
+    uint32_t LastErrors;    /* UART error bits from the latest error event. */
+
+} ESP32_RxStats_t;
+
+
+/* Updated by the receive interrupt; available in the debugger. */
+extern volatile ESP32_RxStats_t ESP32_RxStats;
+
+
+/*
+ * Initialize the RAM receive buffer and enable USART1 reception interrupts.
+ *
+ * Call once, AFTER ESP32_UART_Init().
+ * USART1 must be dedicated to this receiver.
+ */
+void ESP32_RxStart(void);
+
+
+/*
+ * Copy and remove one received byte from the RAM buffer.
+ *
+ * Returns:
+ *   1 = a byte was returned through 'out'.
+ *   0 = buffer empty or destination pointer is NULL.
+ *
+ * Main-loop only; does not wait for a byte.
+ */
+uint8_t ESP32_RxPop(uint8_t *out);
+int ESP32_SendCommandDataDebug(const char *command,
+                               const uint8_t *payload,
+                               uint32_t payloadLength,
+                               uint32_t timeout_ms);
 #endif

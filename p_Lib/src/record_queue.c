@@ -15,6 +15,9 @@ static uint32_t nextSequence;
 
 /* Queue occupancy and lifetime counters. */
 static RecordQueueStats_t stats;
+static BootIdentity_t identity;
+static uint8_t identityReady;
+static uint8_t initialized;
 
 
 /*
@@ -41,13 +44,16 @@ static void PublishSlot(void)
     }
 
     /* Reserve the next sequence for the following accepted record. */
-    nextSequence++;
+    nextSequence++; /* Wrap to zero disables further submissions; never reuse IDs. */
 }
 
 
 void RecordQueue_Init(void)
 {
+    if (initialized) return;
+    initialized = 1U;
     /* Start reading and writing at the beginning of the array. */
+    identityReady = BootCounter_GetIdentity(&identity);
     readIndex = 0U;
     writeIndex = 0U;
 
@@ -79,7 +85,8 @@ uint8_t RecordQueue_PushTelemetry(const TelemetryRecord_t *record,
     }
 
     /* Preserve existing queued records when the queue is full. */
-    if (stats.Depth >= RECORD_QUEUE_CAPACITY)
+    if (!identityReady || nextSequence == 0U ||
+        stats.Depth >= RECORD_QUEUE_CAPACITY)
     {
         /* Record that this new telemetry submission was lost. */
         stats.TelemetryRejected++;
@@ -91,6 +98,7 @@ uint8_t RecordQueue_PushTelemetry(const TelemetryRecord_t *record,
 
     /* Fill the common record header. */
     slot->QueueSequence = nextSequence;
+    slot->Identity = identity;
     slot->EnqueuedMs = nowMs;
     slot->Type = RECORD_TYPE_TELEMETRY;
 
@@ -115,7 +123,8 @@ uint8_t RecordQueue_PushEvent(const TaggedDrivingEvent_t *record,
     }
 
     /* Preserve existing queued records if no free slot remains. */
-    if (stats.Depth >= RECORD_QUEUE_CAPACITY)
+    if (!identityReady || nextSequence == 0U ||
+        stats.Depth >= RECORD_QUEUE_CAPACITY)
     {
         /* Track event rejection separately from telemetry rejection. */
         stats.EventsRejected++;
@@ -127,6 +136,7 @@ uint8_t RecordQueue_PushEvent(const TaggedDrivingEvent_t *record,
 
     /* Fill the common record header. */
     slot->QueueSequence = nextSequence;
+    slot->Identity = identity;
     slot->EnqueuedMs = nowMs;
     slot->Type = RECORD_TYPE_DRIVING_EVENT;
 

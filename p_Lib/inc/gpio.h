@@ -120,6 +120,11 @@ void UART_Init(USART_TypeDef*, uint32_t,  char use_interrupt);
 /// @param  byte
 void UART_TxByte(USART_TypeDef*, uint8_t);
 
+///@brief  Try to place one byte into the UART transmit register/FIFO.
+///@param UartStructPtr
+///@param byte
+uint8_t UART_TryTxByte(USART_TypeDef *pUart, uint8_t data);
+
 /// @brief 
 /// @param  string
 void UART_TxStr(USART_TypeDef*, const char*);

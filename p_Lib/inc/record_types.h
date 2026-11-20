@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "rtc_gps.h"
+#include "boot_counter.h"
 #include "event_tags.h"
 
 /*
@@ -61,6 +62,9 @@ typedef struct
      * This is not a globally unique MQTT/backend identifier.
      */
     uint32_t QueueSequence;
+
+    /* Assigned once; retain unchanged during retries and future SD replay. */
+    BootIdentity_t Identity;
 
     /* Monotonic time when the application submitted this record. */
     uint32_t EnqueuedMs;

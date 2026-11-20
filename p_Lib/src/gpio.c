@@ -428,3 +428,50 @@ int UART_RxString(USART_TypeDef *pUSART, unsigned char *pTargetBuffer, unsigned 
   // Return the target position
   return index;
 }
+
+uint8_t UART_TryTxByte(USART_TypeDef *pUart, uint8_t data)
+{
+    /* Reject a missing peripheral pointer. */
+    if (pUart == 0)
+    {
+        return 0U;
+    }
+
+    /* Read the UART control register once. */
+    uint32_t control = pUart->CR1;
+
+    /*
+     * Both the UART and its transmitter must be enabled.
+     * Otherwise, do not accept the byte.
+     */
+    if ((control & (USART_CR1_UE | USART_CR1_TE)) !=
+                   (USART_CR1_UE | USART_CR1_TE))
+    {
+        return 0U;
+    }
+
+    /*
+     * Check whether the transmit register/FIFO has room.
+     *
+     * Unlike UART_TxByte(), there is no while-loop here.
+     * If no room is available, return immediately.
+     */
+    if ((pUart->ISR & USART_ISR_TXE_TXFNF) == 0U)
+    {
+        return 0U;
+    }
+
+    /*
+     * Give the byte to the UART hardware.
+     *
+     * With CTS enabled, the hardware controls when transmission
+     * may proceed. We do not wait here for permission or completion.
+     */
+    pUart->TDR = data;
+
+    /*
+     * Report that the hardware accepted this byte.
+     * The caller may advance to its next byte.
+     */
+    return 1U;
+}

@@ -30,19 +30,24 @@ int main(void)
 
     // Initialize ESP32 USART1 at 115200
     ESP32_UART_Init();
-
+    
     // Configure TIM3 for microsecond timing
     Timer_SetDelay_us(TIM3);
 
     UART_TxStr(USART2,
         "\r\n--- ESP32 Wi-Fi Station Mode Test ---\r\n");
-
+    
     // Wait 2 seconds for ESP32 startup
     for (uint16_t i = 0; i < 40; i++)
     {
         Timer_Delay_us(TIM3, 50000);
     }
+    
+    uint8_t atOK = ESP32_SendCommandDebug("AT", 3000);
 
+    UART_TxStr(USART2,
+        atOK ? "\r\nAT TEST PASSED\r\n"
+             : "\r\nAT TEST FAILED\r\n");
     // STEP 1: Verify communication at 115200
     if (!ESP32_TestAT())
     {
@@ -105,43 +110,56 @@ int main(void)
              {
               UART_TxStr(USART2, "Above is thefirmware, software version,");
               
-              //mqtt configuration test
-              if(ESP32_SendCommandDebug("AT+MQTTUSERCFG=0,1,\"DriveShield_DS001\",\"\",\"\",0,0,\"\"",3000))
+              if(ESP32_SendCommandDebug("AT+SYSMFG?",  3000))
               {
-                UART_TxStr(USART2,
-                                 "MQTT Client Configuration Accepted\r\n");
-                //Now the Connection settings
-               if( ESP32_SendCommandDebug( "AT+MQTTCONNCFG=0,60,0,\"\",\"\",0,0",3000))
-               {
-                 UART_TxStr(USART2, "MQTT Connection Settings Configured\r\n");
-
-                 //Broker connection Test
-                 if (ESP32_SendCommandDebug(
-                      "AT+MQTTCONN=0,\"172.20.10.3\",1884,0",
-                      20000))
-                  {
-                      UART_TxStr(USART2,
-                          "MQTT Connection Command Accepted\r\n");
-
-                      if(ESP32_SendCommandDebug("AT+MQTTCONN?", 3000))
-                      {
-                        ESP32_SendCommandDebug(
-                                                  "AT+MQTTPUB=0,\"driveshield/DS001/events\",\"Hello from STM32\",1,0",
-                                                  5000
-                                              );
-                      }
-                  }
-                else
+              //  UART_TxStr(USART2, "Above was the response to AT+SYSMFG?");
+                if(ESP32_SendCommandDebug("AT+SYSMFG=1,\"mqtt_ca\"",3000))
                 {
-                    UART_TxStr(USART2,
-                        "MQTT Connection Failed\r\n");
+                  if(ESP32_SendCommandDebug("AT+SYSMFG=1,\"mqtt_cert\"",3000))
+                  {
+                    ESP32_SendCommandDebug("AT+SYSMFG=1,\"mqtt_key\"",3000);
+
+                  }
                 }
-               }
               }
-              else
-              {
-                UART_TxStr(USART2, "MQTT Client Config Failed\r\n");
-              }
+              //mqtt configuration test
+              //if(ESP32_SendCommandDebug("AT+MQTTUSERCFG=0,1,\"DriveShield_DS001\",\"\",\"\",0,0,\"\"",3000))
+              //{
+              //  UART_TxStr(USART2,
+              //                   "MQTT Client Configuration Accepted\r\n");
+              //  //Now the Connection settings
+              // if( ESP32_SendCommandDebug( "AT+MQTTCONNCFG=0,60,0,\"\",\"\",0,0",3000))
+              // {
+              //   UART_TxStr(USART2, "MQTT Connection Settings Configured\r\n");
+
+              //   //Broker connection Test
+              //   if (ESP32_SendCommandDebug(
+              //        "AT+MQTTCONN=0,\"172.20.10.3\",1884,0",
+              //        20000))
+              //    {
+              //        UART_TxStr(USART2,
+              //            "MQTT Connection Command Accepted\r\n");
+
+              //        if(ESP32_SendCommandDebug("AT+MQTTCONN?", 3000))
+              //        {
+              //          ESP32_SendCommandDebug(
+              //                                    "AT+MQTTPUB=0,\"driveshield/DS001/events\",\"Hello from STM32\",1,0",
+              //                                    5000
+              //                                );
+              //        }
+              //    }
+              //  else
+              //  {
+              //      UART_TxStr(USART2,
+              //          "MQTT Connection Failed\r\n");
+
+              //  }
+              // }
+              //}
+              //else
+              //{
+              //  UART_TxStr(USART2, "MQTT Client Config Failed\r\n");
+              //}
              }
              
 

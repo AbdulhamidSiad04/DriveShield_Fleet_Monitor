@@ -595,6 +595,232 @@ int ESP32_SendCommand(const char *command, uint32_t timeout_ms)
 
 int ESP32_SendCommandDebug(const char *command, uint32_t timeout_ms)
 {
+  return ESP32_SendCommandDataDebug(command, NULL, 0U, timeout_ms);
+}
+/*
+ * Fixed-size receive buffer.
+ *
+ * One slot is deliberately left unused so:
+ *   read index == write index
+ * always means "empty".
+ *
+ * Therefore, 512 slots hold up to 511 unread bytes.
+ */
+#define ESP32_RX_CAPACITY 512U
+
+/*
+ * Limit the amount of work done during one interrupt entry.
+ *
+ * If more input remains, the peripheral can request another interrupt.
+ */
+#define ESP32_RX_IRQ_BUDGET 16U
+
+
+/*
+ * The interrupt writes this buffer; the main loop reads it.
+ *
+ * Volatile ensures these shared accesses are performed as written.
+ * The main-loop removal function also uses a short critical section.
+ */
+static volatile uint8_t espRxBuffer[ESP32_RX_CAPACITY];
+
+/* Slot where the interrupt will place the next byte. */
+static volatile uint32_t espRxWrite = 0U;
+
+/* Slot containing the oldest unread byte. */
+static volatile uint32_t espRxRead = 0U;
+
+/* Debugger-visible reception counters. */
+volatile ESP32_RxStats_t ESP32_RxStats;
+
+
+void ESP32_RxStart(void)
+{
+    /* Prevent this UART interrupt from running during initialization. */
+    NVIC_DisableIRQ(USART1_IRQn);
+
+    /*
+     * Disable receive/error interrupt sources while resetting state.
+     * This function is for startup, not repeated use during commands.
+     */
+    USART1->CR1 &= ~(USART_CR1_RXNEIE_RXFNEIE |
+                     USART_CR1_PEIE);
+
+    USART1->CR3 &= ~USART_CR3_EIE;
+
+    /* Mark the RAM buffer empty without clearing every byte. */
+    espRxWrite = 0U;
+    espRxRead = 0U;
+
+    /* Reset statistics for this initialization. */
+    ESP32_RxStats.BytesReceived = 0U;
+    ESP32_RxStats.BytesQueued = 0U;
+    ESP32_RxStats.BufferDrops = 0U;
+    ESP32_RxStats.ErrorEvents = 0U;
+    ESP32_RxStats.LastErrors = 0U;
+
+    /* Clear error flags left over from startup. */
+    USART1->ICR = USART_ICR_ORECF |
+                  USART_ICR_FECF  |
+                  USART_ICR_NECF  |
+                  USART_ICR_PECF;
+
+    /* Remove an old pending interrupt request in the interrupt controller. */
+    NVIC_ClearPendingIRQ(USART1_IRQn);
+
+    /*
+     * Give USART1 interrupt priority 2.
+     * Smaller numerical values represent higher interrupt priorities.
+     */
+    NVIC_SetPriority(USART1_IRQn, 2U);
+
+    /* Enable framing, noise, and overrun error interrupt handling. */
+    USART1->CR3 |= USART_CR3_EIE;
+
+    /* Request interrupts for incoming bytes and parity errors. */
+    USART1->CR1 |= USART_CR1_RXNEIE_RXFNEIE |
+                  USART_CR1_PEIE;
+
+    /* Allow the interrupt controller to dispatch USART1 interrupts. */
+    NVIC_EnableIRQ(USART1_IRQn);
+}
+
+
+/*
+ * USART1 interrupt handler.
+ *
+ * There must be only ONE definition of USART1_IRQHandler in the project.
+ * If another source file already defines it, merge this implementation
+ * there instead of creating a second definition.
+ *
+ * No printing, delays, string parsing, or SD operations belong here.
+ */
+void USART1_IRQHandler(void)
+{
+    /* Process a bounded number of hardware observations per interrupt. */
+    for (uint32_t handled = 0U;
+         handled < ESP32_RX_IRQ_BUDGET;
+         handled++)
+    {
+        /* Read the UART status once for this iteration. */
+        uint32_t status = USART1->ISR;
+
+        /* Extract only the receive-error flags. */
+        uint32_t errors =
+            status & (USART_ISR_ORE |
+                      USART_ISR_FE  |
+                      USART_ISR_NE  |
+                      USART_ISR_PE);
+
+        if (errors != 0U)
+        {
+            /* Record the error for debugging and future parser recovery. */
+            ESP32_RxStats.ErrorEvents++;
+            ESP32_RxStats.LastErrors = errors;
+
+            /*
+             * Discard the current byte when an error is present.
+             * We cannot treat the received stream as intact after an error.
+             */
+            if ((status & USART_ISR_RXNE_RXFNE) != 0U)
+            {
+                (void)USART1->RDR;
+            }
+
+            /* Clear the observed error flags. */
+            USART1->ICR =
+                ((errors & USART_ISR_ORE) ? USART_ICR_ORECF : 0U) |
+                ((errors & USART_ISR_FE)  ? USART_ICR_FECF  : 0U) |
+                ((errors & USART_ISR_NE)  ? USART_ICR_NECF  : 0U) |
+                ((errors & USART_ISR_PE)  ? USART_ICR_PECF  : 0U);
+
+            /* Recheck hardware status on the next bounded iteration. */
+            continue;
+        }
+
+        /* Leave immediately when no received byte is available. */
+        if ((status & USART_ISR_RXNE_RXFNE) == 0U)
+        {
+            break;
+        }
+
+        /* Reading RDR removes one byte from the UART receive storage. */
+        uint8_t received = (uint8_t)USART1->RDR;
+
+        /* Count error-free bytes, including any later dropped by our buffer. */
+        ESP32_RxStats.BytesReceived++;
+
+        /* Calculate the position following our current write slot. */
+        uint32_t nextWrite =
+            (espRxWrite + 1U) % ESP32_RX_CAPACITY;
+
+        /*
+         * If advancing would reach the reader, the buffer is full.
+         * Preserve already-queued bytes and discard this new byte.
+         */
+        if (nextWrite == espRxRead)
+        {
+            ESP32_RxStats.BufferDrops++;
+        }
+        else
+        {
+            /* Store the byte before publishing the new write position. */
+            espRxBuffer[espRxWrite] = received;
+
+            /* Make the newly stored byte visible to the main-loop reader. */
+            espRxWrite = nextWrite;
+
+            /* Count bytes successfully retained. */
+            ESP32_RxStats.BytesQueued++;
+        }
+    }
+}
+
+
+uint8_t ESP32_RxPop(uint8_t *out)
+{
+    /* A missing destination cannot receive a byte. */
+    if (out == 0)
+    {
+        return 0U;
+    }
+
+    /* Preserve the application's current interrupt masking state. */
+    uint32_t savedPrimask = __get_PRIMASK();
+
+    /*
+     * Protect this very short shared-buffer operation.
+     * There are no waits or peripheral transfers in this section.
+     */
+    __disable_irq();
+
+    /* Matching indices mean no unread byte is available. */
+    if (espRxRead == espRxWrite)
+    {
+        /* Restore interrupt state before returning. */
+        __set_PRIMASK(savedPrimask);
+        return 0U;
+    }
+
+    /* Copy the oldest unread byte into the caller's destination. */
+    *out = espRxBuffer[espRxRead];
+
+    /* Advance the read position, wrapping at the end of the array. */
+    espRxRead = (espRxRead + 1U) % ESP32_RX_CAPACITY;
+
+    /* Restore the previous interrupt state. */
+    __set_PRIMASK(savedPrimask);
+
+    /* Report that one byte was returned. */
+    return 1U;
+}
+
+//Replica of ESP32_SendCommandDebug
+int ESP32_SendCommandDataDebug(const char *command,
+                               const uint8_t *payload,
+                               uint32_t payloadLength,
+                               uint32_t timeout_ms)
+{
     // Store the raw ESP32 response for later printing
     static char response[4096];
     char line[64];
@@ -604,6 +830,14 @@ int ESP32_SendCommandDebug(const char *command, uint32_t timeout_ms)
 
     // -1 = waiting, 0 = ERROR, 1 = OK
     int result = -1;
+    uint8_t payloadSent = 0;
+
+    // Reject invalid payload arguments before sending anything
+    if ((payload == NULL && payloadLength != 0U) ||
+        (payload != NULL && payloadLength == 0U))
+    {
+        return 0;
+    }
 
     // Clear USART1 receive errors
     USART1->ICR = USART_ICR_ORECF |
@@ -655,7 +889,28 @@ int ESP32_SendCommandDebug(const char *command, uint32_t timeout_ms)
             if (status & USART_ISR_RXNE_RXFNE)
             {
                 char received = (char)USART1->RDR;
+                // ESP32 is ready to receive the exact payload length
+                if (received == '>' && payload != NULL && !payloadSent)
+                {
+                    if (count < sizeof(response) - 1U)
+                    {
+                        response[count++] = '>';
+                    }
+                    for (uint32_t i = 0; i < payloadLength; i++)
+                    {
+                        UART_TxByte(USART1, payload[i]);
+                    }
 
+                    while (!(USART1->ISR & USART_ISR_TC));
+
+                    payloadSent = 1;
+                    index = 0;
+
+                    // Start a fresh receive window after transmitting the payload
+                    TIM3->CNT = 0;
+
+                    continue;
+                }
                 // Save received data without printing yet
                 if (count < sizeof(response) - 1)
                 {
@@ -671,9 +926,18 @@ int ESP32_SendCommandDebug(const char *command, uint32_t timeout_ms)
                     line[index] = '\0';
 
                     if (strcmp(line, "OK") == 0)
-                        result = 1;
+                    {
+                       // Ordinary command: OK means complete.
+                        // Payload command: accept OK only after sending the data.
+                        if (payload == NULL || payloadSent)
+                        {
+                            result = 1;
+                        }
+                    }
                     else if (strcmp(line, "ERROR") == 0)
+                    {
                         result = 0;
+                    }
 
                     index = 0;
                 }
@@ -700,5 +964,6 @@ int ESP32_SendCommandDebug(const char *command, uint32_t timeout_ms)
     if (count == sizeof(response) - 1)
         UART_TxStr(USART2, "\r\n[CAPTURE BUFFER FULL]\r\n");
 
-    return (result == 1);
+    return (result == 1) &&
+       (payload == NULL || payloadSent);
 }

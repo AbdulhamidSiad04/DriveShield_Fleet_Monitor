@@ -29,7 +29,8 @@ typedef struct
 
 
 /*
- * Startup only.
+ * Startup only, AFTER successful BootCounter_Init().
+ * Subsequent calls are ignored to prevent sequence reuse within a boot.
  * Discards queued records and clears statistics.
  */
 void RecordQueue_Init(void);
@@ -40,7 +41,7 @@ void RecordQueue_Init(void);
  *
  * Returns:
  *   1 = accepted.
- *   0 = queue full or record pointer is NULL.
+ *   0 = queue full, invalid pointer, missing identity, or sequence exhausted.
  *
  * The caller's record may go out of scope after this returns.
  */
