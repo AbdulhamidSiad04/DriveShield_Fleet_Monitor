@@ -75,11 +75,36 @@ async function start() {
         }
         setText("listNote", trips.length + (trips.length === 1 ? " trip" : " trips") + " in the last " + readings.length + " readings");
         showTripList();
-        openTrip(0);
+        openFromLink();
     } catch (err) {
         setText("listNote", "Can't reach server");
         console.log(err);
     }
+}
+
+// opens the trip from the url, like trips.html?at=1794952576339 (from the events page)
+// with no ?at= it just opens the newest trip
+function openFromLink() {
+    const at = Number(new URLSearchParams(window.location.search).get("at"));
+    if (!at) {
+        openTrip(0);
+        return;
+    }
+
+    // finds the trip that time falls in (1 min of slack like splitIntoTrips)
+    const index = trips.findIndex(t => at >= t.start.getTime() && at - t.end.getTime() <= 60000);
+    if (index === -1) {
+        openTrip(0);
+        return;
+    }
+    openTrip(index);
+
+    // parks the replay on that moment and zooms to the event if it had gps
+    replayIndex = closestIndex(current.readings, new Date(at));
+    showReplay();
+    const ev = current.events.find(e => e.time.getTime() === at);
+    if (ev && ev.position)
+        map.setView([ev.position.lat, ev.position.lng], 17);
 }
 
 // ---------- trip list ----------

@@ -294,3 +294,57 @@ h1, h2 { margin: 0; font-family: var(--head); font-weight: 600; font-size: 18px;
 .replay-slider input { width: 100%; accent-color: var(--accent); }
 
 .chart-box { position: relative; height: 200px; }
+
+/* hidden doesnt work on svg by default, this makes it work */
+svg[hidden] { display: none; }
+
+/* keeps "110 km/h" on one line in the trip summary */
+.summary-stats dd { white-space: nowrap; }
+
+/* ---------- events page ---------- */
+.page-title { font-size: 24px; }
+.page-sub { margin: 4px 0 0; font-size: 14px; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.filter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    font: inherit;
+    color: var(--text);
+    cursor: pointer;
+}
+.filter.on { border-color: var(--accent); }
+.filter .dot { width: 12px; height: 12px; border-radius: 50%; }
+.filter .mono { font-weight: 500; }
+
+.table-scroll { overflow-x: auto; }
+.events-table { width: 100%; min-width: 860px; border-collapse: collapse; }
+.events-table th {
+    text-align: left;
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    background: #F7F9FA;
+    border-bottom: 1px solid var(--border);
+}
+.events-table td { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.events-table .chip { display: inline-block; }
+.nowrap { white-space: nowrap; }
+.right { text-align: right; }
+
+/* text only screen readers see */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}

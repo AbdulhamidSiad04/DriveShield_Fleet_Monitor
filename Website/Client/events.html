@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DriveShield · Events</title>
+
+    <!-- fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="brand">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5 4 5.5v6c0 4.7 3.3 8.6 8 10 4.7-1.4 8-5.3 8-10v-6z"></path>
+                <path d="M8.5 12.5 11 15l4.5-5"></path>
+            </svg>
+            <span>DriveShield</span>
+        </div>
+        <nav class="nav" aria-label="Main">
+            <a href="index.html">Live</a>
+            <a href="trips.html">Trips</a>
+            <a href="events.html" class="active" aria-current="page">Events</a>
+        </nav>
+        <div class="topbar-right">
+            <span class="mono muted">driveshield-001</span>
+        </div>
+    </header>
+
+    <main class="page">
+        <div>
+            <h1 class="page-title">Events</h1>
+            <p class="muted page-sub">Every harsh brake, rapid acceleration and sharp corner, with where and when it happened.</p>
+        </div>
+
+        <div id="filters" class="filters" role="group" aria-label="Filter by event type"></div>
+
+        <section class="card table-card" aria-label="Event list">
+            <p id="listNote" class="list-note">Loading events...</p>
+            <div class="table-scroll">
+                <table class="events-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">When</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Detail</th>
+                            <th scope="col">Location</th>
+                            <th scope="col"><span class="sr-only">Link</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="eventRows"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="js_files/config.js"></script>
+    <script src="js_files/api.js"></script>
+    <script src="js_files/events.js"></script>
+</body>
+</html>
