@@ -1,17 +1,20 @@
 // Name : Abdulhamid Siad
 // Date : 19/11/26
-// talks to Phalpreet's AWS api and turns his records into simple objects the pages can use
+// talks to my server (which gets the data from Phalpreet's AWS api)
+// and turns his records into simple objects the pages can use
 // every page loads this file after config.js
 
 // what each event type number means, from the STM32 firmware
+// only 1 is known so far, add the rest when Phalpreet confirms them
 const EVENT_TYPES = {
     1: { key: "RAPID_ACCEL", label: "Rapid accel", color: "#6D4BC2" }
     // 2: { key: "HARSH_BRAKE", label: "Harsh brake", color: "#C0362C" },
     // 3: { key: "SHARP_CORNER", label: "Sharp corner", color: "#B7791F" }
 };
 
-// name of the url option for the next page
-const CURSOR_PARAM = "cursor";
+const PAGE_SIZE = 100;               // most his api gives in one call (200 gets rejected)
+const TRIP_GAP_MS = 5 * 60 * 1000;   // more than 5 min with no readings = new trip
+const MAX_PAGES = 40;                // safety stop for the live trip, 40 x 100 = about 1 hour of driving
 
 // gets one page of records from my server (which gets them from AWS), newest first
 // gives back { items: [...], nextCursor: "..." or null }
@@ -86,4 +89,142 @@ function splitRecords(items) {
             events.push(toEvent(r));
     }
     return { readings, events };
+}
+
+// one line for an event, like "+60 km/h in 3.8 s (50 → 110 km/h) · peak 0.58 g"
+function eventDetail(ev) {
+    const sign = ev.speedChange > 0 ? "+" : "";
+    return sign + ev.speedChange + " km/h in " + ev.durationS.toFixed(1) + " s (" +
+        ev.startSpeed + " → " + ev.endSpeed + " km/h) · peak " + ev.peakG.toFixed(2) + " g";
+}
+
+// ---------- trips ----------
+
+// loads the newest trip by flipping back page by page until it finds a gap of more than 5 min
+// gives back { readings, events } newest first
+async function loadCurrentTrip() {
+    let readings = [];
+    let events = [];
+    let cursor = null;
+
+    for (let pageNum = 0; pageNum < MAX_PAGES; pageNum++) {
+        const page = await getRecords(PAGE_SIZE, cursor);
+        const split = splitRecords(page.items);
+        events = events.concat(split.events);
+
+        // checks each reading against the newer one before it for the gap
+        for (const r of split.readings) {
+            const newer = readings[readings.length - 1];
+            if (newer && newer.time - r.time > TRIP_GAP_MS)
+                return keepTripEvents(readings, events);   // found where the trip started
+            readings.push(r);
+        }
+
+        if (!page.nextCursor)
+            break;                                          // no older records left
+        cursor = page.nextCursor;
+    }
+    return keepTripEvents(readings, events);
+}
+
+// only keeps the events that happened during the trip
+function keepTripEvents(readings, events) {
+    if (readings.length === 0)
+        return { readings, events: [] };
+    const start = readings[readings.length - 1].time;
+    return { readings, events: events.filter(e => e.time >= start) };
+}
+
+// loads the last few pages of records, for the trips and events pages
+// onProgress gets called after each page with how many readings so far
+async function loadRecentRecords(maxPages, onProgress) {
+    let readings = [];
+    let events = [];
+    let cursor = null;
+
+    for (let pageNum = 0; pageNum < maxPages; pageNum++) {
+        const page = await getRecords(PAGE_SIZE, cursor);
+        const split = splitRecords(page.items);
+        readings = readings.concat(split.readings);
+        events = events.concat(split.events);
+        if (onProgress)
+            onProgress(readings.length);
+
+        if (!page.nextCursor)
+            break;
+        cursor = page.nextCursor;
+    }
+    return { readings, events };
+}
+
+// splits readings into trips, a gap of more than 5 min starts a new trip
+// gives back trips newest first, each trip has its readings oldest first
+function splitIntoTrips(readings, events) {
+    const oldestFirst = readings.slice().sort((a, b) => a.time - b.time);
+
+    const groups = [];
+    let current = [];
+    for (const r of oldestFirst) {
+        const prev = current[current.length - 1];
+        if (prev && r.time - prev.time > TRIP_GAP_MS) {
+            groups.push(current);      // big gap, closes the old trip
+            current = [];
+        }
+        current.push(r);
+    }
+    if (current.length > 0)
+        groups.push(current);
+
+    const trips = groups.map(rs => {
+        const start = rs[0].time;
+        const end = rs[rs.length - 1].time;
+        // events that happened during the trip (1 min of slack at the end)
+        const tripEvents = events
+            .filter(e => e.time >= start && e.time - end <= 60000)
+            .sort((a, b) => a.time - b.time);
+        return { readings: rs, events: tripEvents, start: start, end: end };
+    });
+
+    return trips.reverse();            // newest trip first
+}
+
+// distance driven in km, from speed x time between readings
+// uses speed instead of gps so it still works on the bench with no gps fix
+function distanceKm(readings) {
+    let total = 0;
+    for (let i = 1; i < readings.length; i++) {
+        const hours = Math.abs(readings[i - 1].time - readings[i].time) / 3600000;   // ms to hours
+        if (hours > 5 / 3600)
+            continue;                                       // skips gaps longer than 5 s
+        total += readings[i].speed * hours;
+    }
+    return total;
+}
+
+// trip score, starts at 100 and loses 10 for every event, never below 0
+function tripScore(events) {
+    return Math.max(0, 100 - 10 * events.length);
+}
+
+// ---------- text helpers the pages share ----------
+
+// turns a length of time into "45 s", "18 min", "1 h 05 min"
+function durationText(ms) {
+    const s = Math.round(ms / 1000);
+    if (s < 60) return s + " s";
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + " min";
+    return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min";
+}
+
+// "53.60236, -113.48474" or "No GPS fix"
+function positionText(p) {
+    if (!p) return "No GPS fix";
+    return p.lat.toFixed(5) + ", " + p.lng.toFixed(5);
+}
+
+// "Nov 17 · 3:41 PM"
+function shortWhen(date) {
+    return date.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " · " +
+        date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }

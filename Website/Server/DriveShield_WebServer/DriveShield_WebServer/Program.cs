@@ -43,8 +43,10 @@ namespace DriveShield_WebServer
                 if (!string.IsNullOrEmpty(cursor))
                     url += "&cursor=" + Uri.EscapeDataString(cursor);
 
-                string json = await http.GetStringAsync(url);
-                return Results.Content(json, "application/json");
+                // passes AWS's answer on, even errors, instead of crashing the server
+                HttpResponseMessage res = await http.GetAsync(url);
+                string json = await res.Content.ReadAsStringAsync();
+                return Results.Content(json, "application/json", statusCode: (int)res.StatusCode);
             });
 
             app.Run();

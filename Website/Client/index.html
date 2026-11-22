@@ -1,8 +1,99 @@
 <!doctype html>
-<html>
-<head><title>test</title></head>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DriveShield · Live</title>
+
+    <!-- fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- leaflet map library -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <link rel="stylesheet" href="style.css">
+</head>
 <body>
-<script src="js_files/config.js"></script>
-<script src="js_files/api.js"></script>
+
+    <header class="topbar">
+        <div class="brand">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5 4 5.5v6c0 4.7 3.3 8.6 8 10 4.7-1.4 8-5.3 8-10v-6z"></path>
+                <path d="M8.5 12.5 11 15l4.5-5"></path>
+            </svg>
+            <span>DriveShield</span>
+        </div>
+        <nav class="nav" aria-label="Main">
+            <a href="index.html" class="active" aria-current="page">Live</a>
+            <a href="trips.html">Trips</a>
+            <a href="events.html">Events</a>
+        </nav>
+        <div class="topbar-right">
+            <span id="status" class="status" aria-live="polite">Connecting...</span>
+            <span class="mono muted">driveshield-001</span>
+        </div>
+    </header>
+
+    <main class="page">
+        <div class="live-layout">
+
+            <section class="card map-card" aria-label="Live map">
+                <div class="card-head">
+                    <h1>Where it is now</h1>
+                    <label class="check"><input type="checkbox" id="follow" checked> Follow vehicle</label>
+                </div>
+                <div class="map-wrap">
+                    <div id="map"></div>
+                    <div id="noGps" class="map-note" hidden>No GPS fix</div>
+                </div>
+            </section>
+
+            <aside class="side">
+                <section class="card pad">
+                    <h2 class="label">Speed</h2>
+                    <div class="speed"><span id="speed" class="mono">--</span> <span class="muted">km/h</span></div>
+                </section>
+
+                <section class="card pad">
+                    <h2 class="label">Engine and GPS</h2>
+                    <dl class="stats">
+                        <div><dt>RPM</dt><dd id="rpm" class="mono">--</dd></div>
+                        <div><dt>Coolant</dt><dd id="coolant" class="mono">--</dd></div>
+                        <div><dt>GPS</dt><dd id="gps">--</dd></div>
+                        <div><dt>Last reading</dt><dd id="lastTime" class="mono">--</dd></div>
+                        <div class="wide"><dt>Position</dt><dd id="position" class="mono">--</dd></div>
+                    </dl>
+                </section>
+                <section class="card pad">
+                    <div class="trip-head">
+                        <h2 id="tripTitle" class="label">This trip</h2>
+                        <span id="tripStart" class="muted">--</span>
+                    </div>
+                    <div class="trip-stats">
+                        <div><div id="tripDuration" class="mono">--</div><div class="muted">Driving</div></div>
+                        <div><div id="tripDistance" class="mono">--</div><div class="muted">Distance</div></div>
+                        <div><div id="tripEvents" class="mono">--</div><div class="muted">Events</div></div>
+                        <div><div id="tripScore" class="mono">--</div><div class="muted">Score</div></div>
+                    </div>
+                </section>
+            </aside>
+        </div>
+
+        <section class="card" aria-label="Events this trip">
+            <div class="card-head">
+                <h2>Events this trip</h2>
+                <a href="events.html">All events</a>
+            </div>
+            <ul id="eventList" class="event-list">
+                <li class="empty">No events this trip</li>
+            </ul>
+        </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js_files/config.js"></script>
+    <script src="js_files/api.js"></script>
+    <script src="js_files/live.js"></script>
 </body>
 </html>

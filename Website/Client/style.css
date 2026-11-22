@@ -1,0 +1,296 @@
+/* Name : Abdulhamid Siad
+   Date : 22/11/26
+   one stylesheet for all the dashboard pages, light theme with steel blue */
+
+/* colors and fonts used everywhere, change them here once */
+:root {
+    --bg: #F3F5F7;
+    --card: #FFFFFF;
+    --border: #DCE2E8;
+    --line: #E7ECF1;
+    --text: #1B2430;
+    --muted: #4A5868;
+    --accent: #2C5A82;
+    --accent-dark: #1E4262;
+
+    --live-bg: #E6F4EA;
+    --live-text: #1D6B3E;
+    --off-bg: #EEF0F3;
+    --off-text: #4A5868;
+    --err-bg: #FBE7E5;
+    --err-text: #8E2A22;
+
+    --sans: Inter, system-ui, sans-serif;
+    --head: "Space Grotesk", Inter, sans-serif;
+    --mono: "IBM Plex Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+}
+
+a { color: var(--accent); font-weight: 500; }
+a:hover { color: var(--accent-dark); }
+
+h1, h2 { margin: 0; font-family: var(--head); font-weight: 600; font-size: 18px; }
+
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+
+/* ---------- top bar ---------- */
+.topbar {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 32px;
+    min-height: 64px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--accent);
+}
+.brand span {
+    color: var(--text);
+    font-family: var(--head);
+    font-weight: 600;
+    font-size: 20px;
+}
+
+.nav { display: flex; gap: 4px; align-self: stretch; }
+.nav a {
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+}
+.nav a.active {
+    color: var(--text);
+    font-weight: 600;
+    border-bottom-color: var(--accent);
+}
+
+.topbar-right { display: flex; align-items: center; gap: 16px; font-size: 14px; }
+
+/* live / offline / error pill, live.js switches the class */
+.status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-weight: 500;
+    background: var(--off-bg);
+    color: var(--off-text);
+}
+.status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.status.live { background: var(--live-bg); color: var(--live-text); }
+.status.offline { background: var(--off-bg); color: var(--off-text); }
+.status.error { background: var(--err-bg); color: var(--err-text); }
+
+/* ---------- page layout ---------- */
+.page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 32px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.card.pad { padding: 18px 22px; }
+
+.card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--line);
+}
+
+.label {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 6px;
+}
+
+/* map on the left, readings on the right, stacks on small screens */
+.live-layout { display: flex; flex-wrap: wrap; gap: 20px; }
+.map-card { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; }
+.side { flex: 1 1 320px; display: flex; flex-direction: column; gap: 20px; }
+
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* ---------- map ---------- */
+.map-wrap { position: relative; flex: 1; min-height: 520px; }
+#map { position: absolute; inset: 0; }
+
+.map-note {
+    position: absolute;
+    top: 14px;
+    left: 54px;
+    z-index: 500;               /* above the leaflet map */
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* ---------- readings ---------- */
+.speed { display: flex; align-items: baseline; gap: 8px; }
+.speed .mono { font-size: 64px; font-weight: 500; line-height: 1; }
+.speed .muted { font-size: 18px; }
+
+.stats {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+}
+.stats div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.stats div.wide { grid-column: span 2; border-bottom: 0; }
+.stats dt { font-size: 13px; color: var(--muted); }
+.stats dd { margin: 4px 0 0; font-size: 20px; }
+#gps, #lastTime, #position { font-size: 16px; }
+#gps.good { color: var(--live-text); font-weight: 500; }
+#gps.bad { color: var(--err-text); font-weight: 500; }
+
+/* ---------- events list ---------- */
+.event-list { list-style: none; margin: 0; padding: 0; }
+.event-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--line);
+}
+.event-list li:last-child { border-bottom: 0; }
+.event-list .empty { color: var(--muted); }
+.event-list .time { width: 104px; }
+.event-list .detail { flex: 1 1 200px; }
+.event-list .where { font-size: 14px; color: var(--muted); }
+
+/* event type chips, the class name is the event type key from api.js */
+.chip {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    width: 112px;
+    text-align: center;
+    background: var(--off-bg);
+    color: var(--off-text);
+}
+.chip.HARSH_BRAKE { background: #FBE7E5; color: #8E2A22; }
+.chip.RAPID_ACCEL { background: #EFEAFA; color: #4B2F94; }
+.chip.SHARP_CORNER { background: #FBF0DC; color: #7A4E0E; }
+
+/* ---------- this trip card (live page) ---------- */
+.trip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.trip-head .muted { font-size: 13px; }
+.trip-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+}
+.trip-stats .mono { font-size: 22px; }
+.trip-stats .muted { font-size: 13px; }
+
+/* ---------- trips page ---------- */
+.trips-layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.trip-list-card { flex: 1 1 300px; }
+.trip-main { flex: 999 1 720px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+
+.list-note { margin: 0; padding: 12px 18px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }
+
+.trip-list { list-style: none; margin: 0; padding: 0; max-height: 640px; overflow-y: auto; }
+.trip-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    text-align: left;
+    padding: 14px 18px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-left: 4px solid transparent;
+    background: var(--card);
+    font: inherit;
+    color: var(--text);
+    cursor: pointer;
+}
+.trip-item:hover { background: #F7F9FA; }
+.trip-item.selected { background: #EAF1F7; border-left-color: var(--accent); }
+.trip-item-top { display: flex; justify-content: space-between; width: 100%; font-weight: 600; }
+.trip-meta { font-size: 13px; color: var(--muted); }
+
+.summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 32px; }
+.summary h2 { font-size: 20px; }
+.summary p { margin: 4px 0 0; font-size: 14px; }
+.summary-stats { margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+.summary-stats dt { font-size: 13px; color: var(--muted); }
+.summary-stats dd { margin: 2px 0 0; font-size: 20px; }
+
+.trip-map { min-height: 440px; }
+
+.replay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--line);
+    font-size: 18px;
+}
+.play {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 0;
+    background: var(--accent);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.play:hover { background: var(--accent-dark); }
+.replay-slider { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.replay-slider input { width: 100%; accent-color: var(--accent); }
+
+.chart-box { position: relative; height: 200px; }

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DriveShield · Trips</title>
+
+    <!-- fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- leaflet map library -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="brand">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5 4 5.5v6c0 4.7 3.3 8.6 8 10 4.7-1.4 8-5.3 8-10v-6z"></path>
+                <path d="M8.5 12.5 11 15l4.5-5"></path>
+            </svg>
+            <span>DriveShield</span>
+        </div>
+        <nav class="nav" aria-label="Main">
+            <a href="index.html">Live</a>
+            <a href="trips.html" class="active" aria-current="page">Trips</a>
+            <a href="events.html">Events</a>
+        </nav>
+        <div class="topbar-right">
+            <span class="mono muted">driveshield-001</span>
+        </div>
+    </header>
+
+    <main class="page">
+        <div class="trips-layout">
+
+            <aside class="card trip-list-card" aria-label="Trip list">
+                <div class="card-head">
+                    <h1>Recent trips</h1>
+                </div>
+                <p id="listNote" class="list-note">Loading trips...</p>
+                <ul id="tripList" class="trip-list"></ul>
+            </aside>
+
+            <section class="trip-main" aria-label="Selected trip">
+
+                <div class="card pad summary">
+                    <div>
+                        <h2 id="tripTitle">--</h2>
+                        <p class="muted">driveshield-001</p>
+                    </div>
+                    <dl class="summary-stats">
+                        <div><dt>Duration</dt><dd id="sumDuration" class="mono">--</dd></div>
+                        <div><dt>Distance</dt><dd id="sumDistance" class="mono">--</dd></div>
+                        <div><dt>Max speed</dt><dd id="sumMax" class="mono">--</dd></div>
+                        <div><dt>Events</dt><dd id="sumEvents" class="mono">--</dd></div>
+                        <div><dt>Score</dt><dd id="sumScore" class="mono">--</dd></div>
+                    </dl>
+                </div>
+
+                <div class="card">
+                    <div class="map-wrap trip-map">
+                        <div id="map"></div>
+                        <div id="noGps" class="map-note" hidden>No GPS on this trip</div>
+                    </div>
+                    <div class="replay">
+                        <button type="button" id="playBtn" class="play" aria-label="Play replay">
+                            <svg id="playIcon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 L14 8 L4 14 Z" fill="currentColor"></path></svg>
+                            <svg id="pauseIcon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" hidden><rect x="3" y="2" width="3.5" height="12" fill="currentColor"></rect><rect x="9.5" y="2" width="3.5" height="12" fill="currentColor"></rect></svg>
+                        </button>
+                        <label class="replay-slider">Replay
+                            <input type="range" id="slider" min="0" max="0" step="1" value="0">
+                        </label>
+                        <span id="replayTime" class="mono">--</span>
+                        <span id="replaySpeed" class="mono">--</span>
+                    </div>
+                </div>
+
+                <div class="card pad">
+                    <h2 class="label">Speed (km/h)</h2>
+                    <div class="chart-box">
+                        <canvas id="speedChart" aria-label="Speed over the trip with event dots and the replay position" role="img"></canvas>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="js_files/config.js"></script>
+    <script src="js_files/api.js"></script>
+    <script src="js_files/trips.js"></script>
+</body>
+</html>
