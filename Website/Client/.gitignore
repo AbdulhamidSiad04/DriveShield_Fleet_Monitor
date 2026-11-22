@@ -1,0 +1,6 @@
+.vs/
+bin/
+obj/
+*.user
+Website/Client/js/config.js
+Website/Mqtt/mosquitto/

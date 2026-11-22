@@ -1,7 +1,5 @@
 // Name : Abdulhamid Siad
 // Date : 14/11/26
-using Newtonsoft.Json.Linq;
-
 namespace DriveShield_WebServer
 {
     public class Program
@@ -11,8 +9,8 @@ namespace DriveShield_WebServer
             var builder = WebApplication.CreateBuilder(args);
             // FOR CORS issue, webpage runs on a different port than the server
             builder.Services.AddCors();
-            // starts the mqtt listener in the background with the server
-            builder.Services.AddHostedService<MqttListener>();
+            // mqtt listener is off, data comes from Phalpreet's AWS api now
+            // builder.Services.AddHostedService<MqttListener>();
             var app = builder.Build();
 
             app.UseCors(x => x.AllowAnyMethod()
@@ -34,21 +32,19 @@ namespace DriveShield_WebServer
                 return new { data = data };
             });
 
-            // TEMP test, gets 5 readings from the api and saves them, delete after
-            app.MapGet("/TestSync", async () =>
+            // passes the dashboard's request on to Phalpreet's api
+            // the token stays here on the server, the browser never sees it
+            app.MapGet("/Records", async (int? limit, string? cursor) =>
             {
                 using HttpClient http = new HttpClient();
                 http.DefaultRequestHeaders.Add("Authorization", "Bearer " + apiToken);
-                string json = await http.GetStringAsync(apiUrl + "/devices/driveshield-001/records");
 
-                JArray items = (JArray)JObject.Parse(json)["items"]!;
-                int saved = 0;
-                foreach (JObject r in items)
-                {
-                    if (Samples.SaveRecord(r))
-                        saved++;
-                }
-                return new { got = items.Count, saved = saved };
+                string url = apiUrl + "/devices/driveshield-001/records?limit=" + (limit ?? 50);
+                if (!string.IsNullOrEmpty(cursor))
+                    url += "&cursor=" + Uri.EscapeDataString(cursor);
+
+                string json = await http.GetStringAsync(url);
+                return Results.Content(json, "application/json");
             });
 
             app.Run();
