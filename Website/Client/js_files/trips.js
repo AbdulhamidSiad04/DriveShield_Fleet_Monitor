@@ -4,7 +4,7 @@
 // route on the map, event pins, a replay and the speed chart
 // (loadRecentRecords, splitIntoTrips, distanceKm, tripScore etc are in api.js)
 
-const TRIP_PAGES = 30;             // 30 x 100 = last 3000 readings, about 50 min of driving
+const TRIP_PAGES = 100;            // TEMP 100 x 100 = last 10000 readings to find the gps trip, put back to 30 after
 const REPLAY_STEP_MS = 100;        // replay moves every 100 ms
 const REPLAY_SECONDS = 30;         // a whole trip replays in about 30 s no matter how long it was
 const ACCENT = "#2C5A82";
@@ -293,3 +293,4 @@ document.getElementById("slider").addEventListener("input", e => {
 });
 
 start();
+//getRecords(5).then(page => console.log(splitRecords(page.items)))
