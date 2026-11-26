@@ -2,7 +2,9 @@
 
 DriveShield is a small device that plugs into a vehicle's OBD-II port and flags unsafe driving: harsh braking, rapid acceleration and sharp cornering. Each event is saved with its time and GPS location, sent to the cloud over Wi-Fi, and shown on a web dashboard where a fleet manager can see where the vehicle is, replay trips and review events.
 
-This is our capstone project for CMPE 2965 (Computer Engineering Technology, NAIT, Fall 2026). Instructor: Kevin Moore.
+**Live demo:** [driveshield.pages.dev](https://driveshield.pages.dev) (recorded data from a bench test, no setup needed)
+
+This is our capstone project for CMPE 2965 (Computer Engineering Technology, NAIT, Fall 2026).
 
 **Team**
 - Abdulhamid Siad
@@ -99,3 +101,16 @@ Everything is mounted on an MDF board with 3D-printed carriers. A custom 4-layer
 - Credentials, `bin/`, `obj/` and `.vs/` are kept out of the repo through `.gitignore`.
 - CAD files (STL, STEP) are marked as binary in `.gitattributes`.
 - The Raw Data folder holds test data and logs from bench runs.
+
+## Project layout
+
+Click a folder to open its README.
+
+| Folder | What you'll find there |
+|---|---|
+| [Firmware_Tests](Firmware_Tests/README.md) | Each STM32 test project and what it proves, plus the main firmware built up step by step |
+| [Software](Software/README.md) | The ECU simulator, the CAN tools, and how to run them |
+| [Website](Website/README.md) | How the dashboard and server work, the endpoints, and how to run them |
+| [PCB](PCB/README.md) | The custom board design and why it wasn't built |
+| [3D Printing Files](3D%20Printing%20Files/README.md) | Each printed part and what it holds |
+| [Datasheets](Datasheets/README.md) | Which datasheet goes with which part |

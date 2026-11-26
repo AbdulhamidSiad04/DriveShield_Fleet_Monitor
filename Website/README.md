@@ -41,7 +41,7 @@ Built with Leaflet and OpenStreetMap for the maps and Chart.js for the speed cha
    ```
 2. Open `Server/DriveShield_WebServer/DriveShield_WebServer.slnx` in Visual Studio and press F5. It runs at `https://localhost:7125`.
 3. Open the `Client` folder in VS Code and start `index.html` with Live Server.
-4. **Live demo:** [DEMO-LINK-HERE](DEMO-LINK-HERE) (recorded data from a bench test)
+4. **Live demo:** [driveshield.pages.dev](https://driveshield.pages.dev) (recorded data from a bench test, no setup needed)
 ## First approach (not used now)
 
 The first version had the server listen to a local Mosquitto MQTT broker and save everything into a SQL Server database. `Database` has the SQL scripts, `Mqtt` has the broker and test messages, and `Db.cs`, `Trips.cs`, `Samples.cs`, `Events.cs`, `Vehicles.cs` and `MqttListener.cs` in the server are from that version. Once the board started sending to AWS, the server switched to reading from the AWS API instead, and the MQTT listener was turned off. The files are kept for reference.
