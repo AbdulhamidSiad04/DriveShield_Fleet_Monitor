@@ -1,0 +1,21 @@
+{
+    "ruleArn": "arn:aws:iot:ca-central-1:000000000000:rule/DriveShieldStoreRecords",
+    "rule": {
+        "ruleName": "DriveShieldStoreRecords",
+        "sql": "SELECT *,\n       topic(2) AS deviceId,\n       concat(installation_id, '#',\n              cast(boot_id AS String), '#',\n              cast(queue_seq AS String)) AS recordId,\n       timestamp() AS receivedAtMs,\n       topic() AS sourceTopic\nFROM 'driveshield/+/+'\nWHERE schema = 2\n  AND length(installation_id) = 32\n  AND boot_id > 0\n  AND queue_seq > 0\n  AND ((topic(3) = 'telemetry' AND kind = 'telemetry')\n    OR (topic(3) = 'events' AND kind = 'event'))",
+        "description": "",
+        "createdAt": "2026-11-17T13:30:59+00:00",
+        "actions": [
+            {
+                "dynamoDBv2": {
+                    "roleArn": "arn:aws:iam::000000000000:role/service-role/DriveShieldIoTWriteRecordsRole",
+                    "putItem": {
+                        "tableName": "DriveShieldRecords"
+                    }
+                }
+            }
+        ],
+        "ruleDisabled": false,
+        "awsIotSqlVersion": "2016-03-23"
+    }
+}

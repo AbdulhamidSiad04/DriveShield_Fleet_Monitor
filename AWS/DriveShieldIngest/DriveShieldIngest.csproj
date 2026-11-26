@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Match the managed runtime selected in AWS Lambda. -->
+    <TargetFramework>net10.0</TargetFramework>
+
+    <!-- Enable common imports and nullable-reference checking. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- Identify the project to the AWS Lambda packaging tools. -->
+    <AWSProjectType>Lambda</AWSProjectType>
+
+    <!-- Include runtime configuration and dependency assemblies in output. -->
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+
+    <!-- Record resolved package versions for reproducible later restores. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Lambda handler context and JSON event deserialization. -->
+    <PackageReference Include="Amazon.Lambda.Core" Version="2.*" />
+    <PackageReference Include="Amazon.Lambda.Serialization.SystemTextJson"
+                      Version="2.*" />
+
+    <!-- DynamoDB storage and MQTT publication through AWS IoT Data. -->
+    <PackageReference Include="AWSSDK.DynamoDBv2" Version="4.*" />
+    <PackageReference Include="AWSSDK.IotData" Version="4.*" />
+  </ItemGroup>
+</Project>

@@ -1,12 +1,14 @@
 #include "mqtt_app.h"
 #include "mqtt_config.h"
-#include "record_queue.h"
 #include "record_json.h"
 #include "esp32_at.h"
 #include "gpio.h"
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
+#include "ack_rx.h"
+#include "record_identity.h"
+#include "archive_app.h"
 
 /* Fixed storage, retained while an operation spans many main-loop passes. */
 static char command[256], payload[2048], line[256];
@@ -17,10 +19,38 @@ static uint32_t startedMs, timeoutMs, lastRxErrors, lastRxDrops, lastByteMs;
 static uint8_t gotOK, gotError, gotPrompt, gotPublished, gotPublishFail, linkLost;
 volatile MQTT_Stats_t mqttStats;
 static uint8_t timeUpdated;
+static AckRx_t ackReceiver; 
+static char pendingAckKey[RECORD_IDENTITY_CAPACITY]; //Identity of the record currenty being published
+static uint8_t gotStorageAck; //Latch a matching ack untill the state machine handles it.because an ack may arrive before the esp32 reports +MQTTPUB:OK
+/* Accept a complete framed ACK only for the current archive upload transaction. */
+static void OnAckPayload(const uint8_t *bytes, size_t length)
+{
+    mqttStats.AckMessagesReceived++;
+    uint8_t awaitingAck = 
+        (mqttStats.State == MQTT_WAIT_ACK ||
+        (mqttStats.State == MQTT_PUBLISH && txOffset == txLength)) ? 1 :0;                     
+    
+    if(awaitingAck != 0 && gotStorageAck ==0 &&
+      pendingAckKey[0] != '\0' &&
+      RecordIdentity_MatchesAck(pendingAckKey, bytes, length) != 0)
+    {
+        gotStorageAck = 1U;
+    }  
+    else
+    {
+        // includes malformd, unrelated, late or duplicate acks
+        mqttStats.AcksIgnored++;
+    }
+}
 
-/* A protocol fault keeps the queue intact and stops new USART1 transmissions. */
+/* A protocol fault retains the archived record and stops new USART1 transmissions. */
 static void Fault(MQTT_Fault_t reason)
 {
+    Archive_App_ReleaseUpload();
+    pendingAckKey[0] = '\0';
+    gotStorageAck = 0U;
+    mqttStats.ActiveSequence = 0U;
+
     mqttStats.Fault = reason;
     mqttStats.State = MQTT_FAULT;
     txLength = txOffset = 0U;
@@ -92,6 +122,11 @@ static void Command(MQTT_State_t state, uint32_t now, uint32_t deadline,
 /* Retry only after a definite terminal response or an idle disconnect. */
 static void Backoff(uint32_t now)
 {
+    Archive_App_ReleaseUpload();
+    pendingAckKey[0] = '\0';
+    gotStorageAck = 0U;
+    mqttStats.ActiveSequence = 0U;
+
     mqttStats.BrokerConnected = 0U;
     mqttStats.State = MQTT_BACKOFF;
     mqttStats.Reconnects++;
@@ -136,8 +171,9 @@ static void OnLine(void)
     }
     else if (!strncmp(line, "+MQTTSUBRECV:", strlen("+MQTTSUBRECV:")))
     {
-        /* This publish-only version deliberately has no subscription parser. */
-        Fault(MQTT_FAULT_PROTOCOL);
+        /* Valid framed subscriptions are consumed by AckRx before OnLine.
+         * Never interpret an unexpected line as a storage acknowledgement. */
+        mqttStats.AcksIgnored++;
     }
     else if (!strcmp(line, "+MQTTPUB:OK") || !strcmp(line, "+MQTTPUB:FAIL"))
     {
@@ -148,7 +184,9 @@ static void OnLine(void)
     }
     else if (!strcmp(line, "OK") || !strcmp(line, "ERROR"))
     {
-        if (mqttStats.State >= MQTT_ECHO && mqttStats.State <= MQTT_CONNECT)
+        if ((mqttStats.State >= MQTT_ECHO &&
+            mqttStats.State <= MQTT_CONNECT) ||
+            mqttStats.State == MQTT_SUBSCRIBE)
         {
             if (txOffset != txLength) Fault(MQTT_FAULT_PROTOCOL);
             else if (!strcmp(line, "OK")) gotOK = 1U;
@@ -168,11 +206,17 @@ static void OnLine(void)
     lineLength = 0U;
 }
 
+/* Initialize the existing ESP-AT connection FSM and framed ACK receiver. */
 void MQTT_App_Init(uint32_t nowMs)
 {
     /* Initialization is startup-only, with no transaction pending. */
+    Archive_App_ReleaseUpload();
     MQTT_Stats_t empty = {0};
-    timeUpdated = 0U;
+
+    AckRx_Init(&ackReceiver);
+    pendingAckKey[0] = '\0';
+    gotStorageAck = 0;
+    timeUpdated = 0;
     mqttStats = empty;
     txOffset = txLength = lineLength = payloadLength = 0U;
     gotOK = gotError = gotPrompt = gotPublished = gotPublishFail = linkLost = 0U;
@@ -186,11 +230,15 @@ void MQTT_App_Init(uint32_t nowMs)
         !Escape(DS_WIFI_PASSWORD, password, sizeof password, 64U) ||
         !Simple(DS_MQTT_HOST) || !Simple(DS_MQTT_CLIENT_ID) ||
         !Simple(DS_TELEMETRY_TOPIC) || !Simple(DS_EVENT_TOPIC) ||
+        !Simple(DS_ACK_TOPIC) || strlen(DS_ACK_TOPIC) > 128U ||
         strlen(DS_TELEMETRY_TOPIC) > 128U || strlen(DS_EVENT_TOPIC) > 128U ||
         DS_MQTT_PORT == 0U || DS_MQTT_PORT > 65535U)
         Fault(MQTT_FAULT_CONFIG);
+    
+   
 }
 
+/* Advance bounded UART/parser work, then at most one transport state transition. */
 void MQTT_App_Update(uint32_t nowMs)
 {
     uint8_t byte, drained = 0U;
@@ -200,6 +248,19 @@ void MQTT_App_Update(uint32_t nowMs)
         if (!ESP32_RxPop(&byte)) { drained = 1U; break; }
         lastByteMs = nowMs;
         if (mqttStats.State == MQTT_FAULT) continue;
+        int receiveResult = AckRx_Feed(
+                            &ackReceiver, byte, DS_ACK_TOPIC, OnAckPayload);
+        if (receiveResult < 0)
+        {
+            /* Framing is uncertain: stop rather than accept a false AT reply. */
+            Fault(MQTT_FAULT_PROTOCOL);
+            continue;
+        }
+        if (receiveResult > 0)
+        {
+            /* This byte belongs to an MQTT header or payload, not an AT line. */
+            continue;
+        }
         if (byte == '>' && lineLength == 0U && mqttStats.State == MQTT_PROMPT)
         {
             if (txOffset != txLength) Fault(MQTT_FAULT_PROTOCOL);
@@ -210,19 +271,38 @@ void MQTT_App_Update(uint32_t nowMs)
         else if (byte == '\r') { /* CR/LF is handled at LF. */ }
         else if (byte == '\n') OnLine();
         else if (lineLength + 1U < sizeof line && byte != 0U)
+        {
             line[lineLength++] = (char)byte;
+            static const char receivePrefix[] = "+MQTTSUBRECV:";
+            if (lineLength == sizeof receivePrefix - 1U &&
+                memcmp(line, receivePrefix, sizeof receivePrefix - 1U) == 0)
+            {
+                lineLength = 0U;
+                AckRx_Start(&ackReceiver);
+            }
+        }
         else Fault(MQTT_FAULT_LINE);
     }
     /* Data loss invalidates response matching; never commit on a damaged stream. */
     if (ESP32_RxStats.ErrorEvents != lastRxErrors ||
         ESP32_RxStats.BufferDrops != lastRxDrops) Fault(MQTT_FAULT_RX_LOSS);
+    
     if (mqttStats.State == MQTT_FAULT) return;
-    if (lineLength && (uint32_t)(nowMs - lastByteMs) >= 5000U)
-    { Fault(MQTT_FAULT_LINE); return; }
-
+    
+    if ((lineLength != 0U || ackReceiver.State != 0U) &&
+        (uint32_t)(nowMs - lastByteMs) >= 5000U)
+    { 
+        Fault(MQTT_FAULT_LINE); 
+        return; 
+    }
+    
     MQTT_State_t state = mqttStats.State;
-    uint8_t active = (uint8_t)((state >= MQTT_ECHO && state <= MQTT_CONNECT) ||
-                              state == MQTT_PROMPT || state == MQTT_PUBLISH);
+    uint8_t active = (uint8_t)(
+                            (state >= MQTT_ECHO && state <= MQTT_CONNECT) ||
+                            state == MQTT_SUBSCRIBE ||
+                            state == MQTT_PROMPT ||
+                            state == MQTT_PUBLISH
+                        );
     if (active && (uint32_t)(nowMs - startedMs) >= timeoutMs)
     {
         /* No terminal reply: the ESP may still be expecting raw payload bytes. */
@@ -236,7 +316,10 @@ void MQTT_App_Update(uint32_t nowMs)
         txOffset++;
     }
     /* Drain old responses fully before starting the next transaction. */
-    if (!drained || lineLength != 0U) return;
+    if (!drained || lineLength != 0U || ackReceiver.State != 0U)
+    { 
+        return;
+    }
 
     if (state == MQTT_BOOT)
     {
@@ -283,14 +366,22 @@ void MQTT_App_Update(uint32_t nowMs)
             Backoff(nowMs);
             return;
         }
-        const OutgoingRecord_t *record = RecordQueue_Peek();
+        /* Only committed SD records are eligible. The RAM queue belongs solely
+         * to the archive writer, so network delays cannot hold its front entry. */
+        const OutgoingRecord_t *record = Archive_App_TakeUpload();
         if (!record) return;
-        /* Copy to persistent JSON storage; the queue front stays retained. */
         payloadLength = RecordJson_Encode(record, payload, sizeof payload);
-        if (!payloadLength) { Fault(MQTT_FAULT_PAYLOAD); return; }
+        if (!payloadLength || !RecordIdentity_Build(
+                &record->Identity, record->QueueSequence,
+                pendingAckKey, sizeof pendingAckKey))
+        {
+            Fault(MQTT_FAULT_PAYLOAD);
+            return;
+        }
         mqttStats.ActiveSequence = record->QueueSequence;
         const char *topic = record->Type == RECORD_TYPE_TELEMETRY ?
                             DS_TELEMETRY_TOPIC : DS_EVENT_TOPIC;
+        gotStorageAck = 0U;
         Command(MQTT_PROMPT, nowMs, 10000U,
                 "AT+MQTTPUBRAW=0,\"%s\",%lu,1,0\r\n",
                 topic, (unsigned long)payloadLength);
@@ -316,20 +407,52 @@ void MQTT_App_Update(uint32_t nowMs)
         if (gotPublished && gotPublishFail) { Fault(MQTT_FAULT_PROTOCOL); return; }
         if (gotPublished)
         {
-            /* Only this final publish response permits removal of the front. */
-            if (!RecordQueue_Commit(mqttStats.ActiveSequence))
-            { Fault(MQTT_FAULT_QUEUE); return; }
+            //MQTT publication success does not prove DynamoDB storage succeeded.
+            // Count transport completion; retain the archived record and its identity.
             mqttStats.Published++;
-            mqttStats.ActiveSequence = 0U;
-            if (linkLost) Backoff(nowMs);
-            else mqttStats.State = MQTT_ONLINE;
+            startedMs = nowMs;
+            mqttStats.State = MQTT_WAIT_ACK;
         }
         else if (gotPublishFail)
         {
             mqttStats.PublishFailures++;
-            Backoff(nowMs); /* Same queued record will be retried. */
+            Backoff(nowMs); /* The same archived record will be retried. */
         }
         /* On disconnect, finish the raw transaction or time out; do not inject AT. */
+        return;
+    }
+
+    if (state == MQTT_WAIT_ACK)
+    {
+        /* Storage ACK wins over a simultaneous disconnect. It advances the
+         * archive upload cursor, never the acquisition RAM queue. */
+        if (gotStorageAck)
+        {
+            if (!Archive_App_Acknowledge(pendingAckKey))
+            {
+                Fault(MQTT_FAULT_QUEUE);
+                return;
+            }
+            ++mqttStats.StorageAcknowledged;
+            mqttStats.ActiveSequence = 0U;
+            pendingAckKey[0] = '\0';
+            gotStorageAck = 0U;
+            if (linkLost || !mqttStats.BrokerConnected) Backoff(nowMs);
+            else mqttStats.State = MQTT_ONLINE;
+        }
+        else if (linkLost || !mqttStats.BrokerConnected)
+        {
+            Backoff(nowMs);
+        }
+        else if ((uint32_t)(nowMs - startedMs) >= DS_ACK_TIMEOUT_MS)
+        {
+            ++mqttStats.AckTimeouts;
+            Archive_App_ReleaseUpload();
+            pendingAckKey[0] = '\0';
+            mqttStats.ActiveSequence = 0U;
+            /* The next lease returns the SAME archived record and identity. */
+            mqttStats.State = MQTT_ONLINE;
+        }
         return;
     }
     if (gotOK && gotError) { Fault(MQTT_FAULT_PROTOCOL); return; }
@@ -394,8 +517,38 @@ void MQTT_App_Update(uint32_t nowMs)
                     "AT+MQTTCONN=0,\"%s\",%u,0\r\n",
                     DS_MQTT_HOST, (unsigned)DS_MQTT_PORT); break;
         case MQTT_CONNECT:
-            if (!mqttStats.BrokerConnected || linkLost) Backoff(nowMs);
-            else { mqttStats.Connections++; mqttStats.State = MQTT_ONLINE; }
+            if (!mqttStats.BrokerConnected || linkLost)
+            {
+                Backoff(nowMs);
+            }
+            else
+            {
+                mqttStats.Connections++;
+
+                /* Subscribe before publishing archived records. */
+                Command(
+                    MQTT_SUBSCRIBE,
+                    nowMs,
+                    20000U,
+                    "AT+MQTTSUB=0,\"%s\",1\r\n",
+                    DS_ACK_TOPIC
+                );
+            }
+            break;
+
+        case MQTT_SUBSCRIBE:
+            //Reaching this case means the existing command-response handling
+            //accepted OK. ERROR already sends the state machine to backoff.
+            if (!mqttStats.BrokerConnected || linkLost)
+            {
+                Backoff(nowMs);
+            }
+            else
+            {
+                mqttStats.AckSubscriptions++;
+                /* Subscription succeeded; normal publishing can begin. */
+                mqttStats.State = MQTT_ONLINE;
+            }
             break;
         default: Fault(MQTT_FAULT_PROTOCOL); break;
     }

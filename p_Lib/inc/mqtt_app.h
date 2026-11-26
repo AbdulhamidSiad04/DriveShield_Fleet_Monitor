@@ -24,7 +24,12 @@ typedef enum
      * Keep this outside MQTT_ECHO ... MQTT_CONNECT.
      * The existing code treats that range as active AT commands.
      */
-    MQTT_SNTP_WAIT
+    MQTT_SNTP_WAIT,
+
+    /* Subscribe before publishing any records. */
+    MQTT_SUBSCRIBE,
+    /* Publish finished; wait for confirmation of database storage. */
+    MQTT_WAIT_ACK
 } MQTT_State_t;
 
 typedef enum {
@@ -39,6 +44,11 @@ typedef struct {
     uint32_t Connections, Published, PublishFailures, CommandErrors;
     uint32_t Reconnects, ActiveSequence;
     uint8_t WifiHasIp, BrokerConnected;
+    uint32_t AckSubscriptions; // Counts completed subscriptions, including subscriptions after reconnects.
+    uint32_t StorageAcknowledged; //Counts records retired after a matching storage ACK.
+    uint32_t AckTimeouts; //Counts expired storage-ACK waits that require another delivery attempt.
+    uint32_t AckMessagesReceived; //Counts complete ACK-topic payloads received by the MQTT parser.
+    uint32_t AcksIgnored; //Counts received ACK payloads that do not match the pending record.
 } MQTT_Stats_t;
 
 extern volatile MQTT_Stats_t mqttStats;

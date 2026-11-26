@@ -10,5 +10,9 @@
 #define DS_MQTT_CLIENT_ID "driveshield-001"
 #define DS_TELEMETRY_TOPIC "driveshield/driveshield-001/telemetry"
 #define DS_EVENT_TOPIC "driveshield/driveshield-001/events"
+/* Cloud confirms that this device's record was stored. */
+#define DS_ACK_TOPIC "driveshield/driveshield-001/ack"
 
+/* Initial timeout;*/
+#define DS_ACK_TIMEOUT_MS 15000U
 #endif

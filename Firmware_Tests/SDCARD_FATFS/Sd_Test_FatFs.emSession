@@ -89,7 +89,12 @@
   <Trace enabled="Yes"/>
  </TraceWindow>
  <Watch1>
-  <Watches active="1" update="Never"/>
+  <Watches active="1" update="Never">
+   <Watchpoint expression="sdDebugLastCommand" name="sdDebugLastCommand" radix="16" linenumber="0" filename="../SDCARD_FATFS"/>
+   <Watchpoint expression="sdDebugLastResponse" name="sdDebugLastResponse" radix="16" linenumber="0" filename="../SDCARD_FATFS"/>
+   <Watchpoint expression="spiDebug" name="spiDebug" radix="16" linenumber="0" filename="../SDCARD_FATFS"/>
+   <Watchpoint expression="sdAsyncDebug" name="sdAsyncDebug" radix="16" linenumber="0" filename=""/>
+  </Watches>
  </Watch1>
  <Watch2>
   <Watches active="0" update="Never"/>
@@ -101,10 +106,12 @@
   <Watches active="0" update="Never"/>
  </Watch4>
  <Files>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="8" useTextEdit="1" path="main.c" left="0" top="15" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="8" y="7" useTextEdit="1" path="../Lib/inc/sd_spi.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="12" y="266" useTextEdit="1" path="../Lib/src/sd_spi.c" left="0" selected="1" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="22" useTextEdit="1" path="../Lib/inc/spi.h" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="27" y="29" useTextEdit="1" path="main.c" left="0" top="7" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="8" y="348" useTextEdit="1" path="../../p_Lib/inc/ff.h" left="0" top="343" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="31" y="9" useTextEdit="1" path="../../p_Lib/src/sd_spi.c" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="8" y="14" useTextEdit="1" path="../../p_Lib/inc/sd_spi.h" left="0" top="7" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="70" useTextEdit="1" path="../../p_Lib/src/spi.c" left="0" top="55" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="4" y="43" useTextEdit="1" path="../../p_Lib/inc/spi.h" left="0" top="37" codecName="Default"/>
  </Files>
- <EMStudioWindow activeProject="Sd_Test_FatFs" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="F:/CNT/Term-4/Capstone/Stm32/Lib/src" debugSearchPath="" autoConnectCapabilities="3199"/>
+ <EMStudioWindow activeProject="Sd_Test_FatFs" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="C:/Users/junio/Documents/GitHub/DriveShield-Fleet-Monitor/p_Lib/src" debugSearchPath="" autoConnectCapabilities="3199"/>
 </session>

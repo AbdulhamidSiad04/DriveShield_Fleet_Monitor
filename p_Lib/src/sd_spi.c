@@ -2,6 +2,11 @@
 #include "sd_spi.h"
 #include "spi.h"
 #include "gpio.h"
+
+
+volatile uint8_t sdDebugLastCommand = 0xFFU;
+volatile uint8_t sdDebugLastResponse = 0xFFU;
+
 void SD_SPI_Hardware_Init(void)
 {
   //Enable Peripheral Clocks
@@ -25,7 +30,7 @@ void SD_SPI_Hardware_Init(void)
   
   //Initialize SPI1
   //We use Div 128 as the divisor which will put the closk to 500KHz which is close to the 400KHz limit of the modern cards
-  SPI_Init(SPI1, DIV_128, 0, 0); //the 0, 0 because SDCARDS operates in SPI mode 0
+  SPI_Init(SPI1, DIV_256, 0, 0); //the 0, 0 because SDCARDS operates in SPI mode 0
 
 }
 
@@ -92,6 +97,8 @@ uint8_t SD_SendCommand(uint8_t cmd, uint32_t arg, uint8_t crc)
       break;
     }
   }
+  sdDebugLastCommand = cmd;
+  sdDebugLastResponse = response; 
   return response; 
 }
 
@@ -105,7 +112,13 @@ Send ACMDP41 in loop untill the card signals its internal bootup is complete
 uint8_t SD_Init(void)
 {
   uint8_t response;
-  
+  // A failed SPI transaction requires a clean MCU restart for now.
+  // Do not let a later initialization attempt hide that failure.
+  if (spiDebug.Fault != SPI_FAULT_NONE)
+  {
+      return 0U;
+  }
+  SPI_Init(SPI1, DIV_256, 0, 0);
   //Power on seq
   GPIO_Set(GPIOA, 4);
   
@@ -140,10 +153,10 @@ uint8_t SD_Init(void)
   {
     // CMD8 returns an R7 response (R1 + 4 bytes of data)
     uint32_t r7_data = 0; //Read and shift into the 32-bit integer
-    r7_data |= SPI_TxRxByte(SPI1, 0xFF) << 24;
-    r7_data |= SPI_TxRxByte(SPI1, 0xFF) << 16;
-    r7_data |= SPI_TxRxByte(SPI1, 0xFF) << 8;
-    r7_data |= SPI_TxRxByte(SPI1, 0xFF);
+    r7_data |= (uint32_t)SPI_TxRxByte(SPI1, 0xFFU) << 24;
+    r7_data |= (uint32_t)SPI_TxRxByte(SPI1, 0xFFU) << 16;
+    r7_data |= (uint32_t)SPI_TxRxByte(SPI1, 0xFFU) << 8;
+    r7_data |= (uint32_t)SPI_TxRxByte(SPI1, 0xFFU);
     
     GPIO_Set(GPIOA, 4); // CS High (transaction ends)
 
@@ -195,11 +208,17 @@ uint8_t SD_Init(void)
   }
 
   //CMD58 : Read OCR( confirms SDHC/SDXC block addderssing
+   /*
+     * CMD58 returns the OCR register.
+     * Require both initialization complete and block addressing:
+     * our read/write commands use sector numbers, not byte addresses.
+    */
+  uint32_t ocr = 0U;
   GPIO_Clear(GPIOA, 4);//start
-  response = SD_SendCommand(58, 0x00000000, 0);
+  response = SD_SendCommand(58, 0x00000000, 0xFFU);
   if (response == 0x00) 
   {
-    uint32_t ocr = 0;
+    //Cast before shifting so calculation uses unsigned 32-bit arithmetic
     ocr |= SPI_TxRxByte(SPI1, 0xFF) << 24;
     ocr |= SPI_TxRxByte(SPI1, 0xFF) << 16;
     ocr |= SPI_TxRxByte(SPI1, 0xFF) << 8;
@@ -212,8 +231,20 @@ uint8_t SD_Init(void)
 
   }
   GPIO_Set(GPIOA, 4);
-  SPI_TxRxByte(SPI1, 0xFF);
+  SPI_TxRxByte(SPI1, 0xFFU);
   
+  /*
+    * OCR bit 31: initialization complete.
+    * OCR bit 30: high-capacity block addressing.
+    * Reject unsupported cards instead of addressing them incorrectly.
+    */
+  // Initialization is not successful if any SPI exchange failed.
+  if ((response != 0x00)||
+      ((ocr & 0xC0000000UL) != 0xC0000000UL) || 
+      (spiDebug.Fault != SPI_FAULT_NONE))
+  {
+      return 0U;
+  }
   //now the initialization is complete, the card no longer requires a slow 400kHz clock therfore,
   //we call SPI init with div 4 to rampt the clock speed up
   // Crank up the SPI Speed for operational mode
@@ -242,7 +273,11 @@ uint8_t SD_WriteBlock(uint32_t block_addr, const uint8_t *buffer)
 {
   uint8_t response;
   uint16_t timeout = 10000;
-
+  // Reject invalid buffers and stop immediately after a bus fault.
+  if ((buffer == 0) || (spiDebug.Fault != SPI_FAULT_NONE))
+  {
+      return 0U;
+  }
   GPIO_Clear(GPIOA, 4); //trans starts
 
   //Send CMD24: Write Single Block. Argument is the sector index.(e.g., sector 100)
@@ -294,14 +329,21 @@ uint8_t SD_WriteBlock(uint32_t block_addr, const uint8_t *buffer)
   GPIO_Set(GPIOA, 4);//end transaction
   SPI_TxRxByte(SPI1, 0xFF);//sends 8 final clocks to let the card releas the MISO line
 
-  return (timeout > 0)? 1: 0;
+  // Both the card's busy wait and the SPI transfers must succeed.
+  // Otherwise disk_write must receive failure instead of RES_OK.
+  return ((timeout > 0U) &&
+          (spiDebug.Fault == SPI_FAULT_NONE)) ? 1U : 0U;
 }
 
 uint8_t SD_ReadBlock(uint32_t block_addr, uint8_t *buffer) 
 {
   uint8_t response;
   uint16_t timeout = 10000;
-
+  // Reject invalid buffers and st  op immediately after a bus fault.
+  if ((buffer == 0) || (spiDebug.Fault != SPI_FAULT_NONE))
+  {
+      return 0U;
+  }
   GPIO_Clear(GPIOA, 4); //claiming the bus
 
   //CMD17 => Read Single Block
@@ -344,5 +386,5 @@ uint8_t SD_ReadBlock(uint32_t block_addr, uint8_t *buffer)
   GPIO_Set(GPIOA, 4);//terminate the transaction
   SPI_TxRxByte(SPI1, 0xFF);//8 final clocks to force the card to release miso
 
-  return 1;//Successssss
+  return (spiDebug.Fault == SPI_FAULT_NONE) ? 1U : 0U;
 }

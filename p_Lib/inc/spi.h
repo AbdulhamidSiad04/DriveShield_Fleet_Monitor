@@ -32,4 +32,37 @@ void SPI_TxByte(SPI_TypeDef *spi, uint8_t data);
  */
 uint8_t SPI_TxRxByte(SPI_TypeDef *spi, uint8_t data);
 
+/**
+ * @brief Identifies why a polled SPI transfer failed.
+ *
+ * A fault remains latched until MCU reset. Continuing an interrupted
+ * SD transaction could misinterpret later bytes, so we stop transfers
+ * after the first fault.
+ */
+typedef enum
+{
+    SPI_FAULT_NONE = 0,
+    SPI_FAULT_DISABLED,
+    SPI_FAULT_TX_TIMEOUT,
+    SPI_FAULT_RX_TIMEOUT,
+    SPI_FAULT_BUSY_TIMEOUT,
+    SPI_FAULT_HARDWARE
+} SPI_Fault_t;
+
+/**
+ * @brief Runtime evidence from actual SPI transfers.
+ *
+ * This diagnostic state is shared by the polled SPI functions.
+ * A fault stops all calls through these functions until MCU reset.
+ * DriveShield currently uses these functions for its SD SPI link.
+ */
+typedef struct
+{
+    SPI_Fault_t Fault;       // First fault; preserved for diagnosis.
+    uint32_t FaultCount;    // Number of faults latched this boot.
+    uint32_t Status;        // SPI status register at the failure.
+    uint32_t Peripheral;    // Address identifying the SPI peripheral.
+} SPI_Debug_t;
+
+extern volatile SPI_Debug_t spiDebug;
 #endif

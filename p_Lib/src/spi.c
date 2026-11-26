@@ -1,5 +1,82 @@
 #include "spi.h"
 
+/*
+ * Maximum status-register checks for one wait.
+ *
+ * This is an iteration limit, NOT a calibrated duration in milliseconds.
+ * It prevents an endless wait without depending on SysTick during startup.
+ */
+#define SPI_POLL_LIMIT 100000UL
+
+/*
+ * Static-duration variables start at zero, so Fault initially equals
+ * SPI_FAULT_NONE. SPI_Init deliberately does not clear a latched fault.
+ */
+volatile SPI_Debug_t spiDebug = {0};
+
+/**
+ * @brief Records the first SPI failure.
+ *
+ * Preserving the first failure is useful because later SD failures
+ * may only be consequences of this original problem.
+ *
+ * @param spi   Peripheral that failed.
+ * @param fault Reason for stopping the transfer.
+ */
+static void SPI_LatchFault(SPI_TypeDef *spi, SPI_Fault_t fault)
+{
+    if (spiDebug.Fault == SPI_FAULT_NONE)
+    {
+        spiDebug.Status = spi->SR;
+        spiDebug.Peripheral = (uint32_t)(uintptr_t)spi;
+        spiDebug.FaultCount++;
+        spiDebug.Fault = fault;
+    }
+}
+
+/**
+ * @brief Waits a bounded number of checks for a register flag condition.
+ *
+ * Also detects mode faults and receive overruns. Either means that
+ * the current byte exchange cannot be trusted.
+ *
+ * @param spi          Peripheral being used.
+ * @param mask         Status bits to inspect.
+ * @param expected     Required value after applying mask.
+ * @param timeoutFault Fault to record if the condition never appears.
+ * @return 1 when the condition is satisfied; otherwise 0.
+ */
+static uint8_t SPI_WaitStatus(
+    SPI_TypeDef *spi,
+    uint32_t mask,
+    uint32_t expected,
+    SPI_Fault_t timeoutFault)
+{
+    for (uint32_t remaining = SPI_POLL_LIMIT;
+         remaining > 0U;
+         remaining--)
+    {
+        uint32_t status = spi->SR;
+
+        // An overrun means received data was lost.
+        // A mode fault means the peripheral's operating state changed.
+        if ((status & (SPI_SR_OVR | SPI_SR_MODF)) != 0U)
+        {
+            SPI_LatchFault(spi, SPI_FAULT_HARDWARE);
+            return 0U;
+        }
+
+        if ((status & mask) == expected)
+        {
+            return 1U;
+        }
+    }
+
+    // Stop instead of trapping the application inside this wait.
+    SPI_LatchFault(spi, timeoutFault);
+    return 0U;
+}
+
 /**
  * @brief Initializes SPI in master mode using software slave management.
  * @param spi Pointer to SPI peripheral, for example SPI2.
@@ -53,60 +130,74 @@ void SPI_Init(SPI_TypeDef *spi, uint32_t baudDivider, uint8_t cpol, uint8_t cpha
 }
 
 /**
- * @brief Sends and receives one SPI byte.
- * @param spi Pointer to SPI peripheral.
+ * @brief Exchanges one byte using bounded polling.
+ *
+ * On failure, returns 0xFF and latches spiDebug.Fault.
+ * Because 0xFF is also valid received data, callers must inspect
+ * the fault before treating a complete SD operation as successful.
+ *
+ * @param spi  Initialized full-duplex SPI peripheral.
  * @param data Byte to transmit.
- * @return Byte received.
+ * @return Received byte, or 0xFF when the transfer fails.
  */
 uint8_t SPI_TxRxByte(SPI_TypeDef *spi, uint8_t data)
 {
-  uint8_t rxData;
+    uint8_t received;
 
-  // Wait until transmit register is empty
-  while(!(spi->SR & SPI_SR_TXE))
-  {
-  }
+    // Do not continue sending bytes after an interrupted transaction.
+    if (spiDebug.Fault != SPI_FAULT_NONE)
+    {
+        return 0xFFU;
+    }
 
-  // Write 8-bit data to SPI data register
-  *((__IO uint8_t *)(&spi->DR)) = data;
+    // Catch calls made before SPI was enabled.
+    if ((spi->CR1 & SPI_CR1_SPE) == 0U)
+    {
+        SPI_LatchFault(spi, SPI_FAULT_DISABLED);
+        return 0xFFU;
+    }
 
-  // Wait until received data is available
-  while(!(spi->SR & SPI_SR_RXNE))
-  {
-  }
+    // Wait for room in the transmit FIFO.
+    if (!SPI_WaitStatus(
+            spi, SPI_SR_TXE, SPI_SR_TXE, SPI_FAULT_TX_TIMEOUT))
+    {
+        return 0xFFU;
+    }
 
-  // Read received data
-  rxData = *((__IO uint8_t *)(&spi->DR));
+    // Use an 8-bit access so this operation sends exactly one byte.
+    *((__IO uint8_t *)&spi->DR) = data;
 
-  // Wait until SPI is no longer busy
-  while(spi->SR & SPI_SR_BSY)
-  {
-  }
+    // Full-duplex SPI receives one byte for every transmitted byte.
+    if (!SPI_WaitStatus(
+            spi, SPI_SR_RXNE, SPI_SR_RXNE, SPI_FAULT_RX_TIMEOUT))
+    {
+        return 0xFFU;
+    }
 
-  return rxData;
+    received = *((__IO uint8_t *)&spi->DR);
+
+    // Ensure the exchange has finished before callers can release CS.
+    if (!SPI_WaitStatus(
+            spi, SPI_SR_BSY, 0U, SPI_FAULT_BUSY_TIMEOUT))
+    {
+        return 0xFFU;
+    }
+
+    return received;
 }
 
+/**
+ * @brief Transmits one byte and discards the simultaneously received byte.
+ *
+ * Using the same exchange function gives both APIs identical timeout
+ * handling and drains the receive FIFO after each transmitted byte.
+ *
+ * This function is for the full-duplex configuration used by SPI_Init.
+ *
+ * @param spi  Initialized full-duplex SPI peripheral.
+ * @param data Byte to transmit.
+ */
 void SPI_TxByte(SPI_TypeDef *spi, uint8_t data)
 {
-  // Wait until transmit register is empty
-  while (!(spi->SR & SPI_SR_TXE))
-  {
-  }
-
-  // Write 8-bit data to SPI data register
-  *((__IO uint8_t *)(&spi->DR)) = data;
-
-  // Wait until transmission is completely finished (BSY flag clears)
-  while (spi->SR & SPI_SR_BSY)
-  {
-  }
-
-  // Clear any potential overrun flag caused by unread incoming data
-  volatile uint32_t dummy;
-  if (spi->SR & SPI_SR_OVR)
-  {
-    dummy = spi->DR;
-    dummy = spi->SR;
-    (void)dummy;
-  }
+    (void)SPI_TxRxByte(spi, data);
 }

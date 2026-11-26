@@ -61,6 +61,7 @@ void RecordQueue_Init(void)
     nextSequence = 1U;
 
     /* Reset all counters and occupancy. */
+    stats.Accepting = 1U;
     stats.Accepted = 0U;
     stats.Committed = 0U;
     stats.TelemetryRejected = 0U;
@@ -85,7 +86,7 @@ uint8_t RecordQueue_PushTelemetry(const TelemetryRecord_t *record,
     }
 
     /* Preserve existing queued records when the queue is full. */
-    if (!identityReady || nextSequence == 0U ||
+    if (!stats.Accepting || !identityReady || nextSequence == 0U ||
         stats.Depth >= RECORD_QUEUE_CAPACITY)
     {
         /* Record that this new telemetry submission was lost. */
@@ -123,7 +124,7 @@ uint8_t RecordQueue_PushEvent(const TaggedDrivingEvent_t *record,
     }
 
     /* Preserve existing queued records if no free slot remains. */
-    if (!identityReady || nextSequence == 0U ||
+    if (!stats.Accepting || !identityReady || nextSequence == 0U ||
         stats.Depth >= RECORD_QUEUE_CAPACITY)
     {
         /* Track event rejection separately from telemetry rejection. */
@@ -209,4 +210,17 @@ void RecordQueue_GetStats(RecordQueueStats_t *out)
         /* Main-loop-only access makes this a consistent snapshot. */
         *out = stats;
     }
+}
+/* Queue producer and SD consumer both run in main, so this snapshot cannot race
+ * an interrupt producer. Do not change this assumption without synchronization. */
+const OutgoingRecord_t *RecordQueue_PeekAt(uint32_t offset)
+{
+    if (offset >= stats.Depth) return 0;
+    return &records[(readIndex + offset) % RECORD_QUEUE_CAPACITY];
+}
+
+/* Stop admission, not sensor processing. Existing entries keep their identities. */
+void RecordQueue_SetAccepting(uint8_t accepting)
+{
+    stats.Accepting = accepting ? 1U : 0U;
 }

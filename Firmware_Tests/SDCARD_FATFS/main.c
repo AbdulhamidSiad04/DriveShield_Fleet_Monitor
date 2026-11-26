@@ -4,12 +4,21 @@
 #include "sd_spi.h"
 #include "ff.h"      // The FatFs API
 #include <stdio.h>
+#include "sd_async.h"
+#include "system_time.h"
+#include <string.h>
 
 int main(void) 
-{
+ {
     // 1. System Setup (Same as before)
     Clock_InitPll(PLL_64MHZ);
-
+    if (SysTick_Config(SystemCoreClock / 1000U) != 0U)
+    {
+        // An invalid tick configuration prevents reliable timeouts.
+        while (1)
+        {
+        }
+    }
     RCC->IOPENR |= RCC_IOPENR_GPIOAEN;
     GPIO_InitAlternateF(GPIOA, 2, 1); // USART2_TX
     GPIO_InitAlternateF(GPIOA, 3, 1); // USART2_RX
@@ -58,7 +67,7 @@ int main(void)
     f_puts("TIMESTAMP,RPM,SPEED,COOLANT_TEMP\n", &fil);
     
     UART_TxStr(USART2, "Writing simulated data frame...\r\n");
-    f_puts("00:00:01,3200,105,92\n", &fil);
+    f_puts("00:00:01,3200,1051,92\n", &fil);
 
     // 6. Close the File (This forces disk_write to flush RAM to the SD card)
     fres = f_close(&fil);
@@ -71,13 +80,80 @@ int main(void)
         char msg[64];
         sprintf(msg, "Failed to close file. Error Code: %d\r\n", fres);
         UART_TxStr(USART2, msg);
+        while(1)
+        {
+        }
     }
 
     // 7. Unmount the Drive (Good practice before powering down)
-    f_mount(NULL, "", 0);
-    UART_TxStr(USART2, "Test Complete. You can now read the SD card on your PC.\r\n");
+    fres = f_mount(NULL, "", 0);
+    if(fres != FR_OK)
+    {
+        UART_TxStr(USART2, "Unmount failed\r\n");
+        while(1)
+        {
 
-    while(1) {
-        // Park the CPU
+        }
     }
+
+    static uint8_t referenceSector[512];
+    static uint8_t asyncSector[512];
+
+     /*
+     * First obtain a reference using the existing synchronous driver.
+     * Sector zero is read only; its contents are left unchanged.
+     */
+    if (!SD_ReadBlock(0U, referenceSector))
+    {
+        UART_TxStr(USART2, "Reference sector read failed\r\n");
+
+        while (1)
+        {
+        }
+    }
+        UART_TxStr(USART2, "Starting asynchronous sector read...\r\n");
+
+    while (1)
+    {
+        // Advance the same read request on each loop iteration.
+        SD_IOResult_t result = SD_AsyncBlock(
+            0U,
+            asyncSector,
+            0U,
+            SystemTime_GetMs());
+
+        if (result == SD_IO_BUSY)
+        {
+            // The transfer is unfinished: start the next loop iteration.
+            continue;
+        }
+
+        // Reaching here means the transfer completed or failed.
+        if (result == SD_IO_ERROR)
+        {
+            UART_TxStr(
+                USART2,
+                "Async read FAILED: inspect sdAsyncDebug\r\n");
+        }
+        else if (memcmp(
+                     referenceSector,
+                     asyncSector,
+                     sizeof(referenceSector)) != 0)
+        {
+            UART_TxStr(
+                USART2,
+                "Async read FAILED: sector contents differ\r\n");
+        }
+        else
+        {
+            UART_TxStr(
+                USART2,
+                "Async read PASSED: all 512 bytes match\r\n");
+        }
+
+        // Park after reporting the result so another read does not start.
+        while (1)
+        {
+        }
+    } // The outer loop ends HERE, after all result handling.
 }

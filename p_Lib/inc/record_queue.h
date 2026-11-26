@@ -12,7 +12,7 @@
  *
  * Check the SEGGER memory map after building.
  */
-#define RECORD_QUEUE_CAPACITY  8U
+#define RECORD_QUEUE_CAPACITY  32U
 
 
 /* Statistics visible through RecordQueue_GetStats(). */
@@ -23,6 +23,7 @@ typedef struct
     uint32_t TelemetryRejected; /* New telemetry rejected when full. */
     uint32_t EventsRejected;    /* New events rejected when full. */
     uint32_t Depth;             /* Current number of queued records. */
+    uint32_t Accepting;         /* 0 during requested eject; acquisition still runs. */
     uint32_t HighWater;         /* Highest depth reached this run. */
 
 } RecordQueueStats_t;
@@ -79,5 +80,13 @@ uint8_t RecordQueue_Commit(uint32_t expectedSequence);
 
 /* Copy current statistics into the caller's destination. */
 void RecordQueue_GetStats(RecordQueueStats_t *out);
+
+/* Main-loop only: observe a queued entry without removing any earlier entry.
+ * This lets the SD writer pack a sector and retain every entry until verification. */
+const OutgoingRecord_t *RecordQueue_PeekAt(uint32_t offset);
+
+/* Gate new submissions during a requested eject. Rejected records remain counted.
+ * Existing queued records are preserved and continue draining to SD. */
+void RecordQueue_SetAccepting(uint8_t accepting);
 
 #endif /* RECORD_QUEUE_H */
