@@ -4,11 +4,10 @@
 // and turns his records into simple objects the pages can use
 // every page loads this file after config.js
 
-// what each event type number means, from the STM32 firmware
-// only 1 is known so far, add the rest when Phalpreet confirms them
+// type 1 is rapid acceleration, type 2 is harsh braking.
 const EVENT_TYPES = {
-    1: { key: "RAPID_ACCEL", label: "Rapid accel", color: "#6D4BC2" }
-    // 2: { key: "HARSH_BRAKE", label: "Harsh brake", color: "#C0362C" },
+    1: { key: "RAPID_ACCEL", label: "Rapid accel", color: "#6D4BC2" },
+    2: { key: "HARSH_BRAKE", label: "Harsh brake", color: "#C0362C" }
     // 3: { key: "SHARP_CORNER", label: "Sharp corner", color: "#B7791F" }
 };
 
@@ -74,7 +73,8 @@ function toEvent(r) {
         endSpeed: r.end_speed_kmh,
         speedChange: r.end_speed_kmh - r.start_speed_kmh,       // + for accel, - for brake
         durationS: r.duration_ms / 1000,
-        peakG: r.peak_accel_mm_s2 / 9806.65                     // mm/s2 to g
+        //firmware averages this over 1 s and its negative for braking, so it shows as "about 0.58 g" either way
+        peakG: Math.abs(r.peak_accel_mm_s2) / 9806.65,          // mm/s2 to g
     };
 }
 
@@ -91,11 +91,11 @@ function splitRecords(items) {
     return { readings, events };
 }
 
-// one line for an event, like "+60 km/h in 3.8 s (50 → 110 km/h) · peak 0.58 g"
+// one line for an event, like "+60 km/h in 3.8 s (from 50 to 110 km/h) · about 0.58 g"
 function eventDetail(ev) {
     const sign = ev.speedChange > 0 ? "+" : "";
-    return sign + ev.speedChange + " km/h in " + ev.durationS.toFixed(1) + " s (" +
-        ev.startSpeed + " → " + ev.endSpeed + " km/h) · peak " + ev.peakG.toFixed(2) + " g";
+    return sign + ev.speedChange + " km/h in " + ev.durationS.toFixed(1) + " s (from " +
+        ev.startSpeed + " to " + ev.endSpeed + " km/h) · about " + ev.peakG.toFixed(2) + " g";
 }
 
 // ---------- trips ----------
@@ -217,9 +217,9 @@ function durationText(ms) {
     return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min";
 }
 
-// "53.60236, -113.48474" or "No GPS fix"
+// "53.60236, -113.48474" or "No GPS fix (no satellite lock)"
 function positionText(p) {
-    if (!p) return "No GPS fix";
+    if (!p) return "No GPS fix (no satellite lock)";
     return p.lat.toFixed(5) + ", " + p.lng.toFixed(5);
 }
 
