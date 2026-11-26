@@ -348,3 +348,13 @@ svg[hidden] { display: none; }
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+/* demo mode banner, only shows on the hosted demo */
+.demo-banner {
+    padding: 8px 16px;
+    text-align: center;
+    font-size: 14px;
+    background: #FFF4DB;
+    color: #6B4E00;
+    border-bottom: 1px solid #F0D9A0;
+}

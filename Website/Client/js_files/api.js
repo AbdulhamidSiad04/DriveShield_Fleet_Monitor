@@ -18,6 +18,10 @@ const MAX_PAGES = 40;                // safety stop for the live trip, 40 x 100 
 // gets one page of records from my server (which gets them from AWS), newest first
 // gives back { items: [...], nextCursor: "..." or null }
 async function getRecords(limit, cursor) {
+    // demo mode reads the recorded file instead of the server
+    if (DEMO)
+        return demoRecords(limit, cursor);
+
     let url = CONFIG.baseUrl + "/Records?limit=" + limit;
     if (cursor)
         url += "&cursor=" + encodeURIComponent(cursor);
@@ -227,4 +231,34 @@ function positionText(p) {
 function shortWhen(date) {
     return date.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " · " +
         date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
+// ---------- demo mode ----------
+
+let demoData = null;   // every recorded record, newest first, loaded once
+
+// same answer as getRecords, but pages through demo-data.json
+// the cursor is just how far into the file the last page ended
+async function demoRecords(limit, cursor) {
+    if (!demoData) {
+        const response = await fetch("demo-data.json");
+        if (!response.ok)
+            throw new Error("demo-data.json missing");
+        demoData = await response.json();
+    }
+    const start = Number(cursor) || 0;
+    const end = start + limit;
+    return {
+        items: demoData.slice(start, end),
+        nextCursor: end < demoData.length ? String(end) : null
+    };
+}
+
+// banner at the top of every page so nobody thinks the demo is live
+// the scripts load at the end of the body, so the body is already there
+if (DEMO) {
+    const banner = document.createElement("div");
+    banner.className = "demo-banner";
+    banner.textContent = "Demo: recorded data from a bench test on Nov 25, 2026. GPS location moved for privacy.";
+    document.body.prepend(banner);
 }

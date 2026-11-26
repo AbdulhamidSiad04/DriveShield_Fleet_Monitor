@@ -61,6 +61,11 @@ function whenText(date) {
 
 // updates the live / offline / error pill at the top
 function setStatus(kind, text) {
+    // the demo is never live, so it says so instead of "Offline, last seen X days ago"
+    if (DEMO && kind !== "error") {
+        kind = "offline";
+        text = "Recorded data";
+    }
     const el = document.getElementById("status");
     el.className = "status " + kind;
     el.textContent = text;
