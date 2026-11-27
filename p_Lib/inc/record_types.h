@@ -5,6 +5,10 @@
 #include "rtc_gps.h"
 #include "boot_counter.h"
 #include "event_tags.h"
+#include "cornering.h"
+
+/* Cornering has distinct physical units; longitudinal fields stay unchanged. */
+typedef struct { CornerEvent Event; EventTag_t Start,Confirmed,End; } TaggedCornerEvent;
 
 /*
  * One telemetry capture.
@@ -39,7 +43,8 @@ typedef struct
 typedef enum
 {
     RECORD_TYPE_TELEMETRY = 0,
-    RECORD_TYPE_DRIVING_EVENT
+    RECORD_TYPE_DRIVING_EVENT,
+    RECORD_TYPE_CORNERING = 2
 
 } RecordType_t;
 
@@ -76,6 +81,7 @@ typedef struct
     {
         TelemetryRecord_t Telemetry;
         TaggedDrivingEvent_t DrivingEvent;
+        TaggedCornerEvent Cornering;
 
     } Payload;
 

@@ -64,6 +64,8 @@ uint8_t RecordQueue_PushEvent(const TaggedDrivingEvent_t *record,
  * Pointer remains usable until that entry is committed or the queue
  * is reinitialized. Do not retain it after either operation.
  */
+/* Same immutable-identity and verified-SD ownership as existing events. */
+uint8_t RecordQueue_PushCorner(const TaggedCornerEvent *record,uint32_t nowMs);
 const OutgoingRecord_t *RecordQueue_Peek(void);
 
 

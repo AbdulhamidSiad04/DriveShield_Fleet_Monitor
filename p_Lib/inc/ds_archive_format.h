@@ -10,7 +10,8 @@
 #define DSA_DATA_END 508U
 #define DSA_TELEMETRY_SIZE 76U
 #define DSA_EVENT_SIZE 204U
-#define DSA_MAX_RECORD_SIZE DSA_EVENT_SIZE
+#define DSA_CORNER_SIZE 223U
+#define DSA_MAX_RECORD_SIZE DSA_CORNER_SIZE
 
 /* All APIs are CPU-only: they do not mount, read, write or erase an SD card.
  * Caller supplies valid buffers of the stated sizes. Buffers must not overlap.

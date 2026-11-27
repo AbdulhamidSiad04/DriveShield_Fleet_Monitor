@@ -200,11 +200,12 @@ static int StartWrite(uint32_t nowMs)
         size_t size;
         if(record->Type==RECORD_TYPE_TELEMETRY) size=DSA_TELEMETRY_SIZE;
         else if(record->Type==RECORD_TYPE_DRIVING_EVENT) size=DSA_EVENT_SIZE;
+        else if(record->Type==RECORD_TYPE_CORNERING) size=DSA_CORNER_SIZE;
         else return -1;
         if(used+size>476U) {full=1;break;}
         staged[count++]=*record;
         used+=size;
-        if(record->Type==RECORD_TYPE_DRIVING_EVENT) event=1;
+        if(record->Type!=RECORD_TYPE_TELEMETRY) event=1;
     }
     if(!ejectRequested && !event && !full && count<6 &&
        (uint32_t)(nowMs-front->EnqueuedMs)<ARCHIVE_FLUSH_MS) return 0;

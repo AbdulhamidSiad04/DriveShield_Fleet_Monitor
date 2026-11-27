@@ -224,3 +224,13 @@ void RecordQueue_SetAccepting(uint8_t accepting)
 {
     stats.Accepting = accepting ? 1U : 0U;
 }
+
+/* Main-loop-only submission. Full/closed queues reject explicitly and count loss;
+ * event callers may retain one pending record and retry without changing identity. */
+uint8_t RecordQueue_PushCorner(const TaggedCornerEvent *record,uint32_t nowMs)
+{
+ if(!record||!stats.Accepting||!identityReady||!nextSequence||stats.Depth>=RECORD_QUEUE_CAPACITY){++stats.EventsRejected;return 0;}
+ OutgoingRecord_t *slot=&records[writeIndex];slot->QueueSequence=nextSequence;
+ slot->Identity=identity;slot->EnqueuedMs=nowMs;slot->Type=RECORD_TYPE_CORNERING;
+ slot->Payload.Cornering=*record;PublishSlot();return 1;
+}

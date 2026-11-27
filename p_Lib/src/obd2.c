@@ -3,6 +3,7 @@
 #include "fdcan_driver.h"
 #include "gpio.h"
 #include "system_time.h"
+#include "stdio.h"
 
 volatile OBD2_Telemetry_t vehicleData = {0}; // Initialize all to 0
 volatile OBD2_Diagnostics_t vehicleDiagnostics = {0};

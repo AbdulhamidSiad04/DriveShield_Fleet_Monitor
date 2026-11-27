@@ -1,3 +1,5 @@
+#include "cornering_app.h"
+#include "cornering_config.h"
 #include "stm32g0b1xx.h"
 #include "fdcan_driver.h"
 #include "gpio.h"
@@ -112,7 +114,7 @@ void FDCAN_Init(void)
     // --- RESTORED: Configure Message RAM Allocation ---
     FDCAN2->RXGFC = (2UL << FDCAN_RXGFC_ANFE_Pos) | // Reject non-matching Extended
                     (2UL << FDCAN_RXGFC_ANFS_Pos) | // Reject non-matching Standard
-                    (1UL << FDCAN_RXGFC_LSS_Pos);   // Use 1 Standard Filter        
+                    ((DRIVESHIELD_BENCH ? 2UL : 1UL) << FDCAN_RXGFC_LSS_Pos);   // Use 1 Standard Filter        
     
     // Set Rx FIFO 0 Start Address and Size (4 elements is plenty)
     //FDCAN2->RXF0C = (RXFIFO0_OFFSET << FDCAN_RXF0C_F0SA_Pos) | 
@@ -226,6 +228,10 @@ void FDCAN_SetStandardFilter(uint16_t filter_id)
 
     //Write it into the Message RAM
     filterRAM[0] = filterElement;
+#if DRIVESHIELD_BENCH
+    /* Second exact filter preserves the ECU response filter in slot zero. */
+    filterRAM[1] = (2UL<<30)|(1UL<<27)|(CORNER_CAN_COMMAND<<16)|0x7ffU;
+#endif
 
     /*
     Standard Filter Type
@@ -287,7 +293,12 @@ void TIM16_FDCAN_IT0_IRQHandler(void)
         FDCAN_Read_RxFIFO0(&rxFrame); //Extract the frame
 
         //Pass the frame to OBD-II parser
-        OBD2_ParseResponse(&rxFrame);
+        #if DRIVESHIELD_BENCH
+        if (rxFrame.Identifier == CORNER_CAN_COMMAND)
+            CornerApp_OnCanISR(rxFrame.Data, rxFrame.DLC);
+        else
+#endif
+            OBD2_ParseResponse(&rxFrame);
 
         pending--;
       }

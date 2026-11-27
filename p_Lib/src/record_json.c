@@ -101,6 +101,34 @@ size_t RecordJson_Encode(const OutgoingRecord_t *r, char *out, size_t cap)
         Tag(out, cap, &used, &t->End);
         Add(out, cap, &used, "}");
     }
+    else if(r->Type==RECORD_TYPE_CORNERING)
+    {
+        const TaggedCornerEvent *t=&r->Payload.Cornering;
+        const CornerEvent *e=&t->Event;
+        /* Keep schema-2 identity envelope. Event format 2 has explicit IMU units. */
+        Add(out,cap,&used,"\"kind\":\"event\",\"format\":2,\"type\":3,");
+        Add(out,cap,&used,"\"seq\":%lu,",(unsigned long)e->Sequence);
+        Add(out,cap,&used,"\"start_ms\":%lu,",(unsigned long)e->StartMs);
+        Add(out,cap,&used,"\"confirmed_ms\":%lu,",(unsigned long)e->ConfirmedMs);
+        Add(out,cap,&used,"\"end_ms\":%lu,",(unsigned long)e->EndMs);
+        Add(out,cap,&used,"\"duration_ms\":%lu,",(unsigned long)e->DurationMs);
+        Add(out,cap,&used,"\"qualified_ms\":%lu,",(unsigned long)e->QualifiedMs);
+        Add(out,cap,&used,"\"peak_lateral_mg\":%ld,",(long)e->PeakLateralMg);
+        Add(out,cap,&used,"\"peak_yaw_mdps\":%ld,",(long)e->PeakYawMdps);
+        Add(out,cap,&used,"\"speed_kmh\":%lu,",(unsigned long)e->SpeedKmh);
+        Add(out,cap,&used,"\"speed_valid\":%lu,",(unsigned long)e->SpeedValid);
+        Add(out,cap,&used,"\"direction\":%lu,",(unsigned long)e->Direction);
+        Add(out,cap,&used,"\"end_reason\":%lu,",(unsigned long)e->EndReason);
+        Add(out,cap,&used,"\"truncated\":%lu,",(unsigned long)e->Truncated);
+        Add(out,cap,&used,"\"origin\":%lu,",(unsigned long)e->Origin);
+        Add(out,cap,&used,"\"parameter_set\":%lu,",(unsigned long)e->ParameterSet);
+        Add(out,cap,&used,"\"calibration_valid\":%lu,",(unsigned long)e->CalibrationValid);
+        Add(out,cap,&used,"\"quality\":%lu,",(unsigned long)e->Quality);
+        Add(out,cap,&used,"\"start\":");Tag(out,cap,&used,&t->Start);
+        Add(out,cap,&used,",\"confirmed\":");Tag(out,cap,&used,&t->Confirmed);
+        Add(out,cap,&used,",\"end\":");Tag(out,cap,&used,&t->End);
+        Add(out,cap,&used,"}");
+    }
     else return 0U;
     if (used >= cap) { out[0] = '\0'; return 0U; }
     return used;

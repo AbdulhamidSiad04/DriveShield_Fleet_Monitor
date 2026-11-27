@@ -1,4 +1,5 @@
 #include "ds_archive_format.h"
+#include "corner_record_codec.h"
 #include <string.h>
 #include <float.h>
 
@@ -62,6 +63,7 @@ static int Valid(const OutgoingRecord_t *r)
  * The fixed length is checked before the first output byte is written. */
 size_t DSA_Encode(const OutgoingRecord_t *r, uint8_t *out, size_t capacity)
 {
+    if(r&&r->Type==RECORD_TYPE_CORNERING)return CornerRecord_Encode(r,out,capacity);
     if (!out || !Valid(r)) return 0;
     size_t size = r->Type == RECORD_TYPE_TELEMETRY ? DSA_TELEMETRY_SIZE : DSA_EVENT_SIZE;
     if (capacity < size) return 0;
@@ -172,6 +174,7 @@ size_t DSA_Encode(const OutgoingRecord_t *r, uint8_t *out, size_t capacity)
  * overwrite an application's live record. Exact lengths reject trailing bytes. */
 int DSA_Decode(const uint8_t *frame, size_t length, OutgoingRecord_t *out)
 {
+    if(frame&&length>=4&&frame[2]==2)return CornerRecord_Decode(frame,length,out);
     if (!frame || !out || length < 4 || frame[3] != 1 || Get(frame, 2) != length) return 0;
     if (!((frame[2] == 0 && length == DSA_TELEMETRY_SIZE) ||
           (frame[2] == 1 && length == DSA_EVENT_SIZE))) return 0;
