@@ -159,6 +159,15 @@ public sealed class Function
             throw new InvalidOperationException("Record kind/topic mismatch.");
         }
 
+        /*
+         * Validate cornering before constructing or writing the database item.
+         *
+         * An invalid record throws here, so it cannot reach the storage ACK.
+         * Valid cornering fields are preserved automatically by the existing
+         * payload-to-DynamoDB conversion below.
+         */
+        RecordPayload.ValidateCornering(payload);
+
         // These attributes belong to ingestion, never to the device payload.
         foreach (string reserved in new[]
         {
