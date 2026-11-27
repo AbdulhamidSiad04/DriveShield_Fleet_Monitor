@@ -15,6 +15,7 @@ public partial class Form1 : Form
     private readonly System.Windows.Forms.Timer refresh = new() { Interval = 100 };
     private CancellationTokenSource? cancellation;
     private Task? session;
+    private SlcanConnection? activeTransport; //We will let the conrnering controls submit commands to the current connection.
     private string connectionState = "Disconnected";
     private long requests, submissions;
     private bool closing, allowClose;
@@ -25,6 +26,7 @@ public partial class Form1 : Form
         InitializeLogControls();
         InitializeDiagnosticControls();
         InitializeScenarioControls();
+        InitializeCorneringControls(); //Look in Form1.Cornering.cs
         // The UI values are the source of truth, including immediately after startup.
         nudCoolant.Minimum = -40; nudCoolant.Maximum = 215; nudCoolant.Value = 90;
         nudLoad.Value = 20; nudLoad.Maximum = 100;
@@ -73,10 +75,16 @@ public partial class Form1 : Form
         cancellation = new();
         requests = submissions = 0;
         var transport = new SlcanConnection(ecu);
+
+        activeTransport = transport; //Making the connection available to the cornering button handlers too
+        
         transport.Log += Enqueue;
         transport.StatusChanged += state => Volatile.Write(ref connectionState, state);
+        
         transport.RequestSeen += () => Interlocked.Increment(ref requests);
+        
         transport.ReplySubmitted += () => Interlocked.Increment(ref submissions);
+        
         cmbPort.Enabled = btnRefresh.Enabled = false;
         btnConnect.Text = "Disconnect";
         session = transport.RunAsync(name, cancellation.Token);
@@ -84,9 +92,11 @@ public partial class Form1 : Form
         catch (Exception ex) { Enqueue($"Session failed: {ex.Message}"); }
         finally
         {
+            activeTransport = null;
             if (!IsDisposed)
             {
-                btnConnect.Text = "Connect"; btnConnect.Enabled = !closing;
+                btnConnect.Text = "Connect"; 
+                btnConnect.Enabled = !closing;
                 cmbPort.Enabled = btnRefresh.Enabled = !closing;
             }
         }
@@ -237,6 +247,7 @@ public partial class Form1 : Form
         if (batch.Count > 0) AppendLogBatch(batch);
         UpdateLogStatus();
         UpdateDiagnosticStatus();
+        UpdateCorneringControls();
         string state = Volatile.Read(ref connectionState);
         lblStatus.Text = state;
         lblStatus.ForeColor = state == "Connected" ? Color.SeaGreen : Color.Firebrick;
