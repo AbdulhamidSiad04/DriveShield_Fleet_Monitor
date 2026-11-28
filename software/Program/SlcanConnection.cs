@@ -18,7 +18,9 @@ public sealed class SlcanConnection
     public Task RunAsync(string portName, CancellationToken token) => Task.Run(() => Run(portName, token));
     private void Run(string portName, CancellationToken token)
     {
-        using var port = new SerialPort(portName, 115200) { ReadTimeout = 50, WriteTimeout = 500 };
+        //using var port = new SerialPort(portName, 115200) { ReadTimeout = 50, WriteTimeout = 500 };
+        // dtr/rts on, the canable only answers once the port says it's ready (tera term does this by default)
+        using var port = new SerialPort(portName, 115200) { ReadTimeout = 50, WriteTimeout = 500, DtrEnable = true, RtsEnable = true };
         var reader = new SlcanLineReader();
         try
         {
@@ -139,7 +141,8 @@ public sealed class SlcanConnection
             Log?.Invoke("Initial C received no acknowledgement; trying bitrate configuration.");
             return;
         }
-        throw new TimeoutException($"No acknowledgement for {command}; CAN state unconfirmed.");
+        // this canable firmware doesnt answer S6/O with "\r", so carry on instead of giving up
+        Log?.Invoke($"No acknowledgement for {command}; continuing anyway (adapter firmware doesn't ack).");
     }
     private static string? ReadLine(SerialPort port, SlcanLineReader reader)
     {

@@ -27,6 +27,8 @@ void CornerPort_Init(void)
     GPIOB->MODER = (GPIOB->MODER & ~((3U << 16) | (3U << 18))) | (2U << 16) | (2U << 18);
     GPIOB->OTYPER |= (1U << 8) | (1U << 9);
     GPIOB->AFR[1] = (GPIOB->AFR[1] & ~0xffU) | 0x66U;
+    // internal pull-ups on pb8/pb9, the steval board has none (same as the rig test)
+    GPIOB->PUPDR = (GPIOB->PUPDR & ~((3U << 16) | (3U << 18))) | (1U << 16) | (1U << 18);
     CornerPort_Abort(0);
     Rig_Init(&rig);
 #if DRIVESHIELD_BENCH
