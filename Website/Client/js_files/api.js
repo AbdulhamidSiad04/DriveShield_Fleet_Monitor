@@ -7,8 +7,8 @@
 // type 1 is rapid acceleration, type 2 is harsh braking.
 const EVENT_TYPES = {
     1: { key: "RAPID_ACCEL", label: "Rapid accel", color: "#6D4BC2" },
-    2: { key: "HARSH_BRAKE", label: "Harsh brake", color: "#C0362C" }
-    // 3: { key: "SHARP_CORNER", label: "Sharp corner", color: "#B7791F" }
+    2: { key: "HARSH_BRAKE", label: "Harsh brake", color: "#C0362C" },
+    3: { key: "SHARP_CORNER", label: "Sharp corner", color: "#B7791F" }
 };
 
 const PAGE_SIZE = 100;               // most his api gives in one call (200 gets rejected)
@@ -79,6 +79,9 @@ function toEvent(r) {
         durationS: r.duration_ms / 1000,
         //firmware averages this over 1 s and its negative for braking, so it shows as "about 0.58 g" either way
         peakG: Math.abs(r.peak_accel_mm_s2) / 9806.65,          // mm/s2 to g
+        // sharp corner only, from the imu
+        lateralG: r.peak_lateral_mg / 1000,                     // mg to g
+        yawDps: r.peak_yaw_mdps / 1000,                         // mdps to degrees per second
     };
 }
 
@@ -97,6 +100,9 @@ function splitRecords(items) {
 
 // one line for an event, like "+60 km/h in 3.8 s (from 50 to 110 km/h) · about 0.58 g"
 function eventDetail(ev) {
+    // corners have no speed change, they show the imu numbers instead
+    if (ev.type === "SHARP_CORNER")
+        return ev.lateralG.toFixed(2) + " g lateral · " + Math.round(ev.yawDps) + " °/s for " + ev.durationS.toFixed(1) + " s";
     const sign = ev.speedChange > 0 ? "+" : "";
     return sign + ev.speedChange + " km/h in " + ev.durationS.toFixed(1) + " s (from " +
         ev.startSpeed + " to " + ev.endSpeed + " km/h) · about " + ev.peakG.toFixed(2) + " g";
