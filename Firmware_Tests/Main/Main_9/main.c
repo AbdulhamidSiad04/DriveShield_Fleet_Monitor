@@ -123,6 +123,15 @@ int main(void)
      * before CAN/GPS scheduling; all subsequent SD work is cooperative. */
     RecordQueue_Init();
     Archive_App_Init();
+#if ARCHIVE_WIPE_ON_BOOT
+    {
+        char wipe[96];
+        snprintf(wipe, sizeof wipe, "WIPE: %s, %lu sectors zeroed\r\n",
+                 archiveWipeFailed ? "FAILED" : "done",
+                 (unsigned long)archiveWipeSectors);
+        UART_TxStr(USART2, wipe);
+    }
+#endif
     /* Initialize the CAN peripheral. */
     UART_TxStr(USART2, "BOOT: entering FDCAN_Init\r\n");
     FDCAN_Init();
@@ -385,7 +394,8 @@ int main(void)
                 "Recovered=%lu Pending=%lu Saved=%lu CloudAck=%lu Checkpoints=%lu Dirty=%lu\r\n"
                 "Used=%lu/%lu Usage=%lu%% Warning=%lu Full=%lu BadSectors=%lu\r\n"
                 "Queue=%lu Accepting=%lu TelemetryRejected=%lu EventsRejected=%lu\r\n"
-                "SDErrors=%lu SDTimeouts=%lu MQTTFault=%u\r\n",
+                "SDErrors=%lu SDTimeouts=%lu MQTTFault=%u\r\n"
+                "MQTTState=%u Published=%lu PubFail=%lu Reconnects=%lu Pings=%lu Blind=%lu\r\n",
                 (unsigned)archiveAppDebug.State,
                 (unsigned long)archiveAppDebug.Ready,
                 (unsigned long)archiveAppDebug.SafeToRemove,
@@ -407,7 +417,13 @@ int main(void)
                 (unsigned long)queue.Depth,(unsigned long)queue.Accepting,
                 (unsigned long)queue.TelemetryRejected,(unsigned long)queue.EventsRejected,
                 (unsigned long)sdAsyncDebug.Errors,(unsigned long)sdAsyncDebug.Timeouts,
-                (unsigned)mqttStats.Fault);
+                (unsigned)mqttStats.Fault,
+                (unsigned)mqttStats.State,
+                (unsigned long)mqttStats.Published,
+                (unsigned long)mqttStats.PublishFailures,
+                (unsigned long)mqttStats.Reconnects,
+                (unsigned long)mqttStats.Pings,
+                (unsigned long)mqttStats.BlindSends);
             UART_TxStr(USART2,message);
             /* A second bounded-size report avoids truncating the existing status.
              * Timings describe real operations; do not pause the debugger during
@@ -676,4 +692,3 @@ int main(void)
         //DebugOutput_Update(SystemTime_GetMs());
     }
 }
-

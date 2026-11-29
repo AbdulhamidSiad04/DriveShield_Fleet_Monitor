@@ -15,6 +15,7 @@ static char command[256], payload[2048], line[256];
 static char ssid[65], password[129]; /* AT-escaped credential strings. */
 static const char *txData;
 static size_t txLength, txOffset, payloadLength, lineLength;
+static uint32_t lastCommandMs; // bench test: when the last command started
 static uint32_t startedMs, timeoutMs, lastRxErrors, lastRxDrops, lastByteMs;
 static uint8_t gotOK, gotError, gotPrompt, gotPublished, gotPublishFail, linkLost;
 volatile MQTT_Stats_t mqttStats;
@@ -99,6 +100,7 @@ static void Begin(MQTT_State_t state, const char *bytes, size_t length,
     txLength = length;
     txOffset = 0U;
     startedMs = now;
+    lastCommandMs = now;
     timeoutMs = deadline;
     mqttStats.State = state;
 }
@@ -186,7 +188,8 @@ static void OnLine(void)
     {
         if ((mqttStats.State >= MQTT_ECHO &&
             mqttStats.State <= MQTT_CONNECT) ||
-            mqttStats.State == MQTT_SUBSCRIBE)
+            mqttStats.State == MQTT_SUBSCRIBE ||
+            mqttStats.State == MQTT_PING)
         {
             if (txOffset != txLength) Fault(MQTT_FAULT_PROTOCOL);
             else if (!strcmp(line, "OK")) gotOK = 1U;
@@ -300,11 +303,22 @@ void MQTT_App_Update(uint32_t nowMs)
     uint8_t active = (uint8_t)(
                             (state >= MQTT_ECHO && state <= MQTT_CONNECT) ||
                             state == MQTT_SUBSCRIBE ||
+                            state == MQTT_PING ||
                             state == MQTT_PROMPT ||
                             state == MQTT_PUBLISH
                         );
     if (active && (uint32_t)(nowMs - startedMs) >= timeoutMs)
     {
+        // bench test: esp never answered MQTTPUBRAW (no ">" so its not waiting
+        // for payload), so reconnect and retry the same record instead of dying
+        if (state == MQTT_PROMPT)
+        {
+            // bench test: the esp seems to go into data mode without us ever
+            // seeing its ">", so send the payload anyway and see if it publishes
+            mqttStats.BlindSends++;
+            Begin(MQTT_PUBLISH, payload, payloadLength, nowMs, 45000U);
+            return;
+        }
         /* No terminal reply: the ESP may still be expecting raw payload bytes. */
         Fault(MQTT_FAULT_TIMEOUT);
         return;
@@ -369,7 +383,13 @@ void MQTT_App_Update(uint32_t nowMs)
         /* Only committed SD records are eligible. The RAM queue belongs solely
          * to the archive writer, so network delays cannot hold its front entry. */
         const OutgoingRecord_t *record = Archive_App_TakeUpload();
-        if (!record) return;
+        if (!record)
+        {
+            // bench test: keep the esp talking while we wait for the sd card
+            if ((uint32_t)(nowMs - lastCommandMs) >= 5000U)
+                Command(MQTT_PING, nowMs, 5000U, "AT\r\n");
+            return;
+        }
         payloadLength = RecordJson_Encode(record, payload, sizeof payload);
         if (!payloadLength || !RecordIdentity_Build(
                 &record->Identity, record->QueueSequence,
@@ -382,7 +402,7 @@ void MQTT_App_Update(uint32_t nowMs)
         const char *topic = record->Type == RECORD_TYPE_TELEMETRY ?
                             DS_TELEMETRY_TOPIC : DS_EVENT_TOPIC;
         gotStorageAck = 0U;
-        Command(MQTT_PROMPT, nowMs, 10000U,
+        Command(MQTT_PROMPT, nowMs, 3000U,
                 "AT+MQTTPUBRAW=0,\"%s\",%lu,1,0\r\n",
                 topic, (unsigned long)payloadLength);
         return;
@@ -467,6 +487,10 @@ void MQTT_App_Update(uint32_t nowMs)
     /* One successful terminal response advances exactly one setup step. */
     switch (state)
     {
+        case MQTT_PING:
+            mqttStats.Pings++;
+            mqttStats.State = MQTT_ONLINE;
+            break;
         case MQTT_ECHO:
             Command(MQTT_MODE, nowMs, 5000U, "AT+CWMODE=1,0\r\n"); break;
         case MQTT_MODE:

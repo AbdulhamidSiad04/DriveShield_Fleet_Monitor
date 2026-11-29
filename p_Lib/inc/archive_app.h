@@ -28,6 +28,11 @@ extern volatile ArchiveAppDebug archiveAppDebug;
 /* Call once after BootCounter_Init and RecordQueue_Init, before normal operation.
  * Preparation is startup-only synchronous; recovery runs cooperatively afterward.
  * Uses the existing Batch 2/3 archive geometry read from the validated files. */
+/* bench: 1 = zero the whole archive at boot (flash once, then set back to 0) */
+#ifndef ARCHIVE_WIPE_ON_BOOT
+#define ARCHIVE_WIPE_ON_BOOT 0
+#endif
+extern volatile uint32_t archiveWipeSectors, archiveWipeFailed;
 void Archive_App_Init(void);
 /* Main-loop only, before MQTT_App_Update. Never blocks on SD or networking. */
 void Archive_App_Update(uint32_t nowMs);

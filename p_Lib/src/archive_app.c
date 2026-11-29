@@ -19,6 +19,7 @@ static const uint8_t archiveId[16] = {
     0x88,0x99,0xaa,0xbb,0xcc,0xdd,0xee,0xff
 };
 volatile ArchiveAppDebug archiveAppDebug;
+volatile uint32_t archiveWipeSectors, archiveWipeFailed; // bench wipe results
 static AS_Store store;
 static OutgoingRecord_t staged[6];
 static uint16_t writingCount;
@@ -103,6 +104,31 @@ void Archive_App_Init(void)
         Refresh();
         return;
     }
+#if ARCHIVE_WIPE_ON_BOOT
+    // one-shot bench wipe: zero every record and journal sector so the card
+    // looks freshly prepared. headers (sector 0) are left alone.
+    // flash this ONCE, then set ARCHIVE_WIPE_ON_BOOT back to 0 and reflash.
+    {
+        static uint8_t zero[512];
+        archiveWipeFailed=0;archiveWipeSectors=0;
+        for(uint32_t file=0;file<=config.Count&&!archiveWipeFailed;++file) {
+            uint32_t sectors=file<config.Count?config.Capacity[file]:AJ_FILE_SECTORS;
+            for(uint32_t sector=1;sector<sectors;++sector) {
+                uint32_t start=SystemTime_GetMs();int result;
+                do {
+                    result=config.Transfer(config.Context,file,sector,zero,1,SystemTime_GetMs());
+                } while(result==0&&(uint32_t)(SystemTime_GetMs()-start)<2000U);
+                if(result!=1){archiveWipeFailed=1;break;}
+                ++archiveWipeSectors;
+            }
+        }
+        if(archiveWipeFailed) {
+            archiveAppDebug.State=ARCHIVE_STORAGE_FAULT;
+            Refresh();
+            return;
+        }
+    }
+#endif
     recoveryStartedMs=SystemTime_GetMs();
     archiveAppDebug.PrepareMs=recoveryStartedMs-prepareStartedMs;
     AS_Init(&store,&config);
