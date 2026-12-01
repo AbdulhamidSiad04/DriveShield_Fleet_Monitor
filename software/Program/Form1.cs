@@ -27,6 +27,7 @@ public partial class Form1 : Form
         InitializeDiagnosticControls();
         InitializeScenarioControls();
         InitializeCorneringControls(); //Look in Form1.Cornering.cs
+        InitializeGpsControls(); //Look in Form1.Gps.cs
         // The UI values are the source of truth, including immediately after startup.
         nudCoolant.Minimum = -40; nudCoolant.Maximum = 215; nudCoolant.Value = 90;
         nudLoad.Value = 20; nudLoad.Maximum = 100;
@@ -77,14 +78,14 @@ public partial class Form1 : Form
         var transport = new SlcanConnection(ecu);
 
         activeTransport = transport; //Making the connection available to the cornering button handlers too
-        
+
         transport.Log += Enqueue;
         transport.StatusChanged += state => Volatile.Write(ref connectionState, state);
-        
+
         transport.RequestSeen += () => Interlocked.Increment(ref requests);
-        
+
         transport.ReplySubmitted += () => Interlocked.Increment(ref submissions);
-        
+
         cmbPort.Enabled = btnRefresh.Enabled = false;
         btnConnect.Text = "Disconnect";
         session = transport.RunAsync(name, cancellation.Token);
@@ -95,7 +96,7 @@ public partial class Form1 : Form
             activeTransport = null;
             if (!IsDisposed)
             {
-                btnConnect.Text = "Connect"; 
+                btnConnect.Text = "Connect";
                 btnConnect.Enabled = !closing;
                 cmbPort.Enabled = btnRefresh.Enabled = !closing;
             }
@@ -109,6 +110,7 @@ public partial class Form1 : Form
         closing = true; btnConnect.Enabled = false;
         cancellation?.Cancel();
         if (session != null) { try { await session; } catch { /* reported by connect handler */ } }
+        if (gps != null) await gps.StopAsync(); // close the GPS COM port too
         cancellation?.Dispose(); cancellation = null;
         allowClose = true; Close();
     }
@@ -116,10 +118,12 @@ public partial class Form1 : Form
     {
         var toolbar = new FlowLayoutPanel
         {
-            Location = new Point(12, 120), Height = 38,
+            Location = new Point(12, 120),
+            Height = 38,
             Width = ClientSize.Width - 24,
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-            WrapContents = false, AutoScroll = true
+            WrapContents = false,
+            AutoScroll = true
         };
         pauseLog.Margin = new Padding(0, 0, 16, 0);
         silentEcu.Margin = new Padding(0, 7, 16, 0);
@@ -160,9 +164,12 @@ public partial class Form1 : Form
         var check = new Button { Text = "Run fault check", AutoSize = true };
         var toolbar = new FlowLayoutPanel
         {
-            Location = new Point(12, 164), Height = 42, Width = ClientSize.Width - 24,
+            Location = new Point(12, 164),
+            Height = 42,
+            Width = ClientSize.Width - 24,
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-            WrapContents = false, AutoScroll = true
+            WrapContents = false,
+            AutoScroll = true
         };
         toolbar.Controls.AddRange(new Control[] { faultSelector, inject, repair, check });
         Controls.Add(toolbar);
@@ -248,6 +255,7 @@ public partial class Form1 : Form
         UpdateLogStatus();
         UpdateDiagnosticStatus();
         UpdateCorneringControls();
+        UpdateGpsControls();
         string state = Volatile.Read(ref connectionState);
         lblStatus.Text = state;
         lblStatus.ForeColor = state == "Connected" ? Color.SeaGreen : Color.Firebrick;

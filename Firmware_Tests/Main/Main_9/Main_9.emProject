@@ -45,7 +45,7 @@
       target_reset_script="Reset();" />
     <configuration
       Name="Debug"
-      c_user_include_directories="$(ProjectDir)/../../../p_Lib/inc"
+      c_user_include_directories="DRIVESHIELD_BENCH=1;$(ProjectDir)/../../../p_Lib/inc"
       linker_printf_fp_enabled="Float"
       linker_printf_width_precision_supported="Yes" />
     <folder Name="CMSIS Files">

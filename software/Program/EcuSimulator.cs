@@ -42,6 +42,21 @@ public sealed class EcuSimulator
         }
     }
 
+    /// <summary>
+    /// The speed the simulated car is "really" doing right now: the scenario's speed if one is
+    /// running, otherwise the manual speed box. The GPS sim drives along its route at this speed
+    /// so the map position always agrees with the CAN speed the STM32 sees.
+    /// </summary>
+    public double CurrentTrueSpeedKmh()
+    {
+        lock (sync)
+        {
+            return speedScenario != null
+                ? speedScenario.TrueSpeedAt(scenarioClock.ElapsedMilliseconds)
+                : vehicle.SpeedKmh;
+        }
+    }
+
     public bool Responding
     {
         get => Volatile.Read(ref responding) != 0;
@@ -97,7 +112,7 @@ public sealed class EcuSimulator
                         bytes = Obd.BuildMonitorStatus(stored.Count, monitorsComplete);
                         detail = $"MIL {(stored.Count > 0 ? "ON" : "OFF")}, stored DTCs: {stored.Count}, monitors {(monitorsComplete ? "complete" : "incomplete")}";
                     }
-                    else 
+                    else
                     {
                         VehicleSnapshot responseVehicle = vehicle;
 
