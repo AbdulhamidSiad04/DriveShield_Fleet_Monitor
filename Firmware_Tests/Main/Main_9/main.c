@@ -83,10 +83,12 @@ int main(void)
 
     /* PC13: released = 1, pressed = 0. */
     GPIO_InitInputPullUp(GPIOC, 13);
-
     /* Configure the working USART2 debug pin assignments. */
     GPIO_InitAlternateF(GPIOA, 2, 1);
+#define GPS_SIM 1   /* 1 = GPS simulator on ST-LINK (no Tera Term commands), 0 = real GPS + Tera Term commands */
+#if !GPS_SIM
     GPIO_InitAlternateF(GPIOA, 3, 1);
+#endif
 
     /* Initialize debug communication using your UART library. */
     UART_Init(USART2, 115200, 0);
@@ -123,15 +125,15 @@ int main(void)
      * before CAN/GPS scheduling; all subsequent SD work is cooperative. */
     RecordQueue_Init();
     Archive_App_Init();
-#if ARCHIVE_WIPE_ON_BOOT
-    {
-        char wipe[96];
-        snprintf(wipe, sizeof wipe, "WIPE: %s, %lu sectors zeroed\r\n",
-                 archiveWipeFailed ? "FAILED" : "done",
-                 (unsigned long)archiveWipeSectors);
-        UART_TxStr(USART2, wipe);
-    }
-#endif
+//#if ARCHIVE_WIPE_ON_BOOT
+//    {
+//        char wipe[96];
+//        snprintf(wipe, sizeof wipe, "WIPE: %s, %lu sectors zeroed\r\n",
+//                 archiveWipeFailed ? "FAILED" : "done",
+//                 (unsigned long)archiveWipeSectors);
+//        UART_TxStr(USART2, wipe);
+//    }
+//#endif
     /* Initialize the CAN peripheral. */
     UART_TxStr(USART2, "BOOT: entering FDCAN_Init\r\n");
     FDCAN_Init();
@@ -371,7 +373,9 @@ int main(void)
                 (mqttStats.State == MQTT_ONLINE || mqttStats.State == MQTT_BACKOFF))
             {
                 /* After reinsertion, a controlled restart reruns read-only card
-                 * validation and advances boot identity before new records. */
+                 * validation and advances boot identity before 
+                 
+                  records. */
                 UART_TxStr(USART2, "Restarting to validate inserted archive...\r\n");
                 NVIC_SystemReset();
             }

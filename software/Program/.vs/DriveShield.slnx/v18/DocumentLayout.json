@@ -3,12 +3,12 @@
   "WorkspaceRootPath": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
-      "RelativeMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|c:\\cmpe2965\\driveshield-fleet-monitor\\software\\program\\gpssimulator.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|solutionrelative:gpssimulator.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|c:\\cmpe2965\\driveshield-fleet-monitor\\software\\program\\form1.gps.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|solutionrelative:form1.gps.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|c:\\cmpe2965\\driveshield-fleet-monitor\\software\\program\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -17,6 +17,10 @@
     {
       "AbsoluteMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|c:\\cmpe2965\\driveshield-fleet-monitor\\software\\program\\ecusimulator.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|solutionrelative:ecusimulator.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "RelativeMoniker": "D:0:0:{03DC71C2-1394-038F-3E75-791CE2AB7030}|DriveShield.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
     },
     {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\MSBuild\\Current\\Bin\\amd64\\Microsoft.Common.CurrentVersion.targets||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
@@ -37,8 +41,21 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 2,
           "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Form1.Gps.cs",
+              "DocumentMoniker": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\Form1.Gps.cs",
+              "RelativeDocumentMoniker": "Form1.Gps.cs",
+              "ToolTip": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\Form1.Gps.cs",
+              "RelativeToolTip": "Form1.Gps.cs",
+              "ViewState": "AgIAAB0AAAAAAAAAAAAswF4AAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-02T17:01:12.58Z",
+              "EditorCaption": ""
+            },
             {
               "$type": "Document",
               "DocumentIndex": 2,
@@ -47,7 +64,7 @@
               "RelativeDocumentMoniker": "Form1.cs",
               "ToolTip": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\Form1.cs",
               "RelativeToolTip": "Form1.cs",
-              "ViewState": "AgIAAJABAAAAAAAAAADwv5oBAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAoAAAAAAAAAAAAkwJIAAAAlAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-13T00:37:24.823Z",
               "EditorCaption": ""
@@ -55,31 +72,19 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "Form1.cs [Design]",
-              "DocumentMoniker": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\Form1.cs",
-              "RelativeDocumentMoniker": "Form1.cs",
-              "ToolTip": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\Form1.cs [Design]",
-              "RelativeToolTip": "Form1.cs [Design]",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-13T00:37:22.901Z",
-              "EditorCaption": " [Design]"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
               "Title": "GpsSimulator.cs",
               "DocumentMoniker": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\GpsSimulator.cs",
               "RelativeDocumentMoniker": "GpsSimulator.cs",
               "ToolTip": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\GpsSimulator.cs",
               "RelativeToolTip": "GpsSimulator.cs",
-              "ViewState": "AgIAAMIAAAAAAAAAAAAAwMQAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAJAAAAAAAAAAAAAhwJQAAAASAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-30T10:14:47.306Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 5,
               "Title": "Microsoft.Common.CurrentVersion.targets",
               "DocumentMoniker": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\MSBuild\\Current\\Bin\\amd64\\Microsoft.Common.CurrentVersion.targets",
               "RelativeDocumentMoniker": "..\\..\\..\\..\\Program Files\\Microsoft Visual Studio\\18\\Community\\MSBuild\\Current\\Bin\\amd64\\Microsoft.Common.CurrentVersion.targets",
@@ -91,7 +96,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 6,
               "Title": "SlcanConnection.cs",
               "DocumentMoniker": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\SlcanConnection.cs",
               "RelativeDocumentMoniker": "SlcanConnection.cs",
@@ -109,13 +114,25 @@
               "RelativeDocumentMoniker": "EcuSimulator.cs",
               "ToolTip": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\EcuSimulator.cs",
               "RelativeToolTip": "EcuSimulator.cs",
-              "ViewState": "AgIAAIsAAAAAAAAAAAAowKkAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAFQAAAAAAAAAAAAgwKkAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-13T00:26:14.348Z"
+              "WhenOpened": "2026-11-13T00:26:14.348Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
+              "DocumentIndex": 4,
+              "Title": "Form1.cs [Design]",
+              "DocumentMoniker": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\Form1.cs",
+              "RelativeDocumentMoniker": "Form1.cs",
+              "ToolTip": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\Form1.cs [Design]",
+              "RelativeToolTip": "Form1.cs [Design]",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-13T00:37:22.901Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
               "Title": "SpeedScenario.cs",
               "DocumentMoniker": "C:\\CMPE2965\\DriveShield-Fleet-Monitor\\Software\\Program\\SpeedScenario.cs",
               "RelativeDocumentMoniker": "SpeedScenario.cs",

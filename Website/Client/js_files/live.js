@@ -4,9 +4,9 @@
 // live page, shows where the vehicle is right now, its latest readings and the current trip
 // loads the whole trip once, then asks the server for the newest records every 2 seconds
 
-const REFRESH_MS = 2000;           // how often it asks for new data
+const REFRESH_MS = 1000;           // how often it asks for new data
 const OFFLINE_AFTER_MS = 10000;    // no new reading for this long = offline
-const RECORDS_PER_CHECK = 50;      // newest records it grabs each refresh
+const RECORDS_PER_CHECK = 20;      // newest records it grabs each refresh
 const EDMONTON = [53.5461, -113.4938];
 
 // the current trip, newest first, filled by loadCurrentTrip() then added to every refresh
@@ -95,7 +95,7 @@ function addToTrip(readings, events) {
 
 // ---------- main loop ----------
 
-// runs once when the page opens, loads the whole trip then starts the 2 s refresh
+// runs once when the page opens, loads the whole trip then starts the 1 s refresh
 async function start() {
     setStatus("offline", "Loading trip...");
     try {
@@ -105,7 +105,13 @@ async function start() {
         setStatus("error", "Can't reach server");
         console.log(err);
     }
-    setInterval(refresh, REFRESH_MS);
+    loop();
+}
+
+// waits for each refresh to finish before starting the next, so slow answers don't pile up
+async function loop() {
+    await refresh();
+    setTimeout(loop, REFRESH_MS);
 }
 
 // asks for the newest records, adds them to the trip and updates the page

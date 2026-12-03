@@ -2,7 +2,6 @@
 <session>
  <Bookmarks/>
  <Breakpoints groups="Breakpoints" active_group="Breakpoints">
-  <BreakpointListItem trigger="" line="73" counter="0" hardwareBreakpoint="" isFunctionBreakpoint="false" action="" expression="" stopAll="false" group="Breakpoints" type="Breakpoint" state="2" filename="main.c" useHWbreakpoint="false"/>
   <BreakpointListItem trigger="" line="5" counter="0" hardwareBreakpoint="" isFunctionBreakpoint="false" action="" expression="" stopAll="false" group="Breakpoints" type="Breakpoint" state="4" filename="../../../p_Lib/inc/obd2.h" useHWbreakpoint="false"/>
   <Exceptions set="HardFault"/>
  </Breakpoints>
@@ -26,6 +25,7 @@
   <ProjectSessionItem path="Main_9"/>
   <ProjectSessionItem path="Main_9;Main_9"/>
   <ProjectSessionItem path="Main_9;Main_9;Source Files"/>
+  <ProjectSessionItem path="Main_9;Main_9;System Files"/>
  </Project>
  <Register1>
   <RegisterWindow invisibleNodes="" visibleNodes="CPU - Current Context/r0;CPU - Current Context/r1;CPU - Current Context/r2;CPU - Current Context/r3;CPU - Current Context/r4;CPU - Current Context/r5;CPU - Current Context/r6;CPU - Current Context/r7;CPU - Current Context/r8;CPU - Current Context/r9;CPU - Current Context/r10;CPU - Current Context/r11;CPU - Current Context/r12;CPU - Current Context/sp(r13);CPU - Current Context/lr(r14);CPU - Current Context/pc(r15);CPU - Current Context/apsr;CPU/r0;CPU/r1;CPU/r2;CPU/r3;CPU/r4;CPU/r5;CPU/r6;CPU/r7;CPU/r8;CPU/r9;CPU/r10;CPU/r11;CPU/r12;CPU/sp(r13);CPU/lr(r14);CPU/pc(r15);CPU/xpsr;CPU/MSP;CPU/PSP;CPU/PRIMASK;CPU/CONTROL;CPU/internal" binaryNodes="" asciiNodes="" openNodes="CPU - Current Context" name="Main_9_Debug" decimalNodes="" octalNodes="" unsignedNodes=""/>
@@ -47,16 +47,17 @@
  </TraceWindow>
  <Watch1>
   <Watches active="1" update="Never">
-   <Watchpoint expression="&amp;espRxBuffer" name="&amp;espRxBuffer" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="ESP32_RxStats" name="ESP32_RxStats" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="gotOK" name="gotOK" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="gotPrompt" name="gotPrompt" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="line" name="line" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="lineLength" name="lineLength" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="mqttStats" name="mqttStats" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="payloadLength" name="payloadLength" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="txLength" name="txLength" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="txOffset" name="txOffset" radix="-1" linenumber="0" filename=""/>
+   <Watchpoint expression="&amp;espRxBuffer" name="&amp;espRxBuffer" radix="-1" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="ESP32_RxStats" name="ESP32_RxStats" radix="-1" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="gotOK" name="gotOK" radix="-1" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="gotPrompt" name="gotPrompt" radix="-1" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="line" name="line" radix="-1" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="lineLength" name="lineLength" radix="-1" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="mqttStats" name="mqttStats" radix="-1" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="payloadLength" name="payloadLength" radix="-1" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="txLength" name="txLength" radix="-1" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="txOffset" name="txOffset" radix="-1" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="pendingRecord" name="pendingRecord" radix="16" linenumber="0" filename="../Main_9"/>
   </Watches>
  </Watch1>
  <Watch2>
@@ -72,15 +73,23 @@
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="2" useTextEdit="1" path="../../../p_Lib/src/can_app.c" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="5" useTextEdit="1" path="../../../p_Lib/inc/obd2.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="18" y="5" useTextEdit="1" path="../../../p_Lib/src/obd2.c" left="0" top="5" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="70" useTextEdit="1" path="../../../p_Lib/src/cornering_app.c" left="0" top="111" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="273" useTextEdit="1" path="../../../p_Lib/src/cornering_app.c" left="0" top="255" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../p_Lib/inc/cornering_port.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="45" y="12" useTextEdit="1" path="../../../p_Lib/inc/cornering_app.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../p_Lib/src/cornering.c" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="1" y="5" useTextEdit="1" path="../../../p_Lib/inc/cornering.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="1" y="14" useTextEdit="1" path="../../../p_Lib/src/corner_record_codec.c" left="0" top="14" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="4" y="29" useTextEdit="1" path="../../../p_Lib/src/cornering_port.c" left="0" top="11" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="578" useTextEdit="1" path="../../../p_Lib/src/mqtt_app.c" left="0" top="555" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="50" y="76" useTextEdit="1" path="main.c" left="0" selected="1" top="60" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="161" useTextEdit="1" path="../../../p_Lib/src/cornering_port.c" left="0" top="151" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="578" useTextEdit="1" path="../../../p_Lib/src/mqtt_app.c" left="0" top="560" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="72" useTextEdit="1" path="main.c" left="0" selected="1" top="61" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="198" useTextEdit="1" path="SEGGER_THUMB_Startup.s" left="0" top="186" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="5" y="30" useTextEdit="1" path="../../../P_Lib/inc/esp32_at.h" left="0" top="28" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../p_Lib/src/ds_store_sd.c" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="257" useTextEdit="1" path="../../../p_Lib/src/esp32_at.c" left="0" top="252" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="10" y="132" useTextEdit="1" path="STM32G0xx/Source/STM32G0xx_Startup.s" left="0" top="115" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="19" y="102" useTextEdit="1" path="../../../P_Lib/inc/neo_m8_ubx.h" left="0" top="98" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="40" y="397" useTextEdit="1" path="../../../p_Lib/src/neo_m8_ubx.c" left="0" top="380" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="281" useTextEdit="1" path="../../../p_Lib/src/archive_app.c" left="0" top="275" codecName="Default"/>
  </Files>
  <EMStudioWindow activeProject="Main_9" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="C:/Users/junio/Documents/GitHub/DriveShield-Fleet-Monitor/p_Lib/src" debugSearchPath="" autoConnectCapabilities="3199"/>
 </session>

@@ -48,7 +48,7 @@ namespace DriveShield
             lblPort.AutoSize = true;
             lblPort.Location = new Point(16, 10);
             lblPort.Name = "lblPort";
-            lblPort.Size = new Size(45, 23);
+            lblPort.Size = new Size(52, 28);
             lblPort.TabIndex = 0;
             lblPort.Text = "Port:";
             // 
@@ -57,7 +57,7 @@ namespace DriveShield
             cmbPort.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbPort.Location = new Point(68, 10);
             cmbPort.Name = "cmbPort";
-            cmbPort.Size = new Size(110, 29);
+            cmbPort.Size = new Size(110, 36);
             cmbPort.TabIndex = 1;
             // 
             // btnRefresh
@@ -84,7 +84,7 @@ namespace DriveShield
             lblStatus.ForeColor = Color.Firebrick;
             lblStatus.Location = new Point(635, 27);
             lblStatus.Name = "lblStatus";
-            lblStatus.Size = new Size(128, 23);
+            lblStatus.Size = new Size(147, 28);
             lblStatus.TabIndex = 4;
             lblStatus.Text = "● Disconnected";
             // 
@@ -93,7 +93,7 @@ namespace DriveShield
             lblSpeed.AutoSize = true;
             lblSpeed.Location = new Point(16, 77);
             lblSpeed.Name = "lblSpeed";
-            lblSpeed.Size = new Size(116, 23);
+            lblSpeed.Size = new Size(134, 28);
             lblSpeed.TabIndex = 5;
             lblSpeed.Text = "Speed (km/h):";
             // 
@@ -102,7 +102,7 @@ namespace DriveShield
             nudSpeed.Location = new Point(156, 74);
             nudSpeed.Maximum = new decimal(new int[] { 255, 0, 0, 0 });
             nudSpeed.Name = "nudSpeed";
-            nudSpeed.Size = new Size(99, 29);
+            nudSpeed.Size = new Size(99, 33);
             nudSpeed.TabIndex = 6;
             nudSpeed.ValueChanged += nudSpeed_ValueChanged;
             // 
@@ -111,7 +111,7 @@ namespace DriveShield
             lblRpm.AutoSize = true;
             lblRpm.Location = new Point(261, 74);
             lblRpm.Name = "lblRpm";
-            lblRpm.Size = new Size(49, 23);
+            lblRpm.Size = new Size(57, 28);
             lblRpm.TabIndex = 7;
             lblRpm.Text = "RPM:";
             // 
@@ -121,7 +121,7 @@ namespace DriveShield
             nudRpm.Location = new Point(324, 72);
             nudRpm.Maximum = new decimal(new int[] { 16383, 0, 0, 0 });
             nudRpm.Name = "nudRpm";
-            nudRpm.Size = new Size(100, 29);
+            nudRpm.Size = new Size(100, 33);
             nudRpm.TabIndex = 8;
             nudRpm.Value = new decimal(new int[] { 800, 0, 0, 0 });
             nudRpm.ValueChanged += nudRpm_ValueChanged;
@@ -131,7 +131,7 @@ namespace DriveShield
             lblReqCount.AutoSize = true;
             lblReqCount.Location = new Point(1086, 80);
             lblReqCount.Name = "lblReqCount";
-            lblReqCount.Size = new Size(96, 23);
+            lblReqCount.Size = new Size(109, 28);
             lblReqCount.TabIndex = 9;
             lblReqCount.Text = "Requests: 0";
             // 
@@ -141,7 +141,7 @@ namespace DriveShield
             lblRespCount.ForeColor = Color.SeaGreen;
             lblRespCount.Location = new Point(1201, 80);
             lblRespCount.Name = "lblRespCount";
-            lblRespCount.Size = new Size(81, 23);
+            lblRespCount.Size = new Size(93, 28);
             lblRespCount.TabIndex = 10;
             lblRespCount.Text = "Replies: 0";
             // 
@@ -162,7 +162,7 @@ namespace DriveShield
             rtbLog.BorderStyle = BorderStyle.None;
             rtbLog.Font = new Font("Consolas", 9.75F);
             rtbLog.ForeColor = Color.Gainsboro;
-            rtbLog.Location = new Point(12, 128);
+            rtbLog.Location = new Point(16, 113);
             rtbLog.Name = "rtbLog";
             rtbLog.ReadOnly = true;
             rtbLog.Size = new Size(1421, 754);
@@ -175,7 +175,7 @@ namespace DriveShield
             lblCoolant.AutoSize = true;
             lblCoolant.Location = new Point(438, 74);
             lblCoolant.Name = "lblCoolant";
-            lblCoolant.Size = new Size(149, 23);
+            lblCoolant.Size = new Size(169, 28);
             lblCoolant.TabIndex = 13;
             lblCoolant.Text = "Coolant Temp (T): ";
             // 
@@ -184,7 +184,7 @@ namespace DriveShield
             nudCoolant.Location = new Point(593, 72);
             nudCoolant.Maximum = new decimal(new int[] { 255, 0, 0, 0 });
             nudCoolant.Name = "nudCoolant";
-            nudCoolant.Size = new Size(99, 29);
+            nudCoolant.Size = new Size(99, 33);
             nudCoolant.TabIndex = 14;
             // 
             // lblLoad
@@ -192,7 +192,7 @@ namespace DriveShield
             lblLoad.AutoSize = true;
             lblLoad.Location = new Point(698, 72);
             lblLoad.Name = "lblLoad";
-            lblLoad.Size = new Size(133, 23);
+            lblLoad.Size = new Size(152, 28);
             lblLoad.TabIndex = 15;
             lblLoad.Text = "Engine Load (%)";
             // 
@@ -201,13 +201,13 @@ namespace DriveShield
             nudLoad.Location = new Point(837, 70);
             nudLoad.Maximum = new decimal(new int[] { 16383, 0, 0, 0 });
             nudLoad.Name = "nudLoad";
-            nudLoad.Size = new Size(100, 29);
+            nudLoad.Size = new Size(100, 33);
             nudLoad.TabIndex = 16;
             nudLoad.Value = new decimal(new int[] { 800, 0, 0, 0 });
             // 
             // Form1
             // 
-            AutoScaleDimensions = new SizeF(9F, 21F);
+            AutoScaleDimensions = new SizeF(11F, 28F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1494, 894);
             Controls.Add(lblCoolant);

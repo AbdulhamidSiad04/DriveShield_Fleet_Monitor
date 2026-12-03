@@ -385,16 +385,17 @@ uint8_t NEO_M8_Init(USART_TypeDef *uart, uint32_t uart_clock_hz)
      * At 16-times oversampling, 115200 baud needs a clock
      * of at least 16 * 115200 = 1843200 Hz.
      */
-    if (uart != USART3 || uart_clock_hz < 1843200U)
-    {
-        return 0U;
-    }
+    //if (uart != USART3 || uart_clock_hz < 1843200U)
+    //{
+    //    return 0U;
+    //}
 
     /* Remember the accepted USART register-block pointer. */
     gps_uart = uart;
 
     /* Supply a clock to USART3. */
     RCC->APBENR1 |= RCC_APBENR1_USART3EN;
+    RCC->APBENR2 |= RCC_APBENR1_USART2EN;
 
     /* Supply a clock to DMA1. */
     RCC->AHBENR |= RCC_AHBENR_DMA1EN;

@@ -45,12 +45,12 @@
  </TraceWindow>
  <Watch1>
   <Watches active="1" update="Never">
-   <Watchpoint expression="debugUsart1Brr" name="debugUsart1Brr" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="debugUsart1Cr1" name="debugUsart1Cr1" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="debugUsart1Cr2" name="debugUsart1Cr2" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="debugUsart1Isr" name="debugUsart1Isr" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="debugRccCcipr" name="debugRccCcipr" radix="-1" linenumber="0" filename=""/>
-   <Watchpoint expression="debugUsart1Cr3" name="debugUsart1Cr3" radix="-1" linenumber="0" filename=""/>
+   <Watchpoint expression="debugUsart1Brr" name="debugUsart1Brr" radix="-1" linenumber="0" filename="../ESP32_WiFi_MQTT_1"/>
+   <Watchpoint expression="debugUsart1Cr1" name="debugUsart1Cr1" radix="-1" linenumber="0" filename="../ESP32_WiFi_MQTT_1"/>
+   <Watchpoint expression="debugUsart1Cr2" name="debugUsart1Cr2" radix="-1" linenumber="0" filename="../ESP32_WiFi_MQTT_1"/>
+   <Watchpoint expression="debugUsart1Isr" name="debugUsart1Isr" radix="-1" linenumber="0" filename="../ESP32_WiFi_MQTT_1"/>
+   <Watchpoint expression="debugRccCcipr" name="debugRccCcipr" radix="-1" linenumber="0" filename="../ESP32_WiFi_MQTT_1"/>
+   <Watchpoint expression="debugUsart1Cr3" name="debugUsart1Cr3" radix="-1" linenumber="0" filename="../ESP32_WiFi_MQTT_1"/>
   </Watches>
  </Watch1>
  <Watch2>
@@ -63,9 +63,8 @@
   <Watches active="0" update="Never"/>
  </Watch4>
  <Files>
-  <SessionOpenFile windowGroup="DockEditLeft" x="4" y="24" useTextEdit="1" path="main.c" left="0" top="8" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="127" useTextEdit="1" path="../../../DriveShield---OBD2-Fleet-Driver-Behavior-Monitor-Research/Firmware_Tests/ESP32_WiFi_Config_2/STM32G0xx/Source/STM32G0xx_Startup.s" left="0" top="112" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="433" useTextEdit="1" path="../../p_Lib/src/esp32_at.c" left="0" top="423" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="23" useTextEdit="1" path="main.c" left="0" selected="1" top="20" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="888" useTextEdit="1" path="../../p_Lib/src/esp32_at.c" left="0" top="869" codecName="Default"/>
  </Files>
  <EMStudioWindow activeProject="Test1" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="" debugSearchPath="" autoConnectCapabilities="3199"/>
 </session>

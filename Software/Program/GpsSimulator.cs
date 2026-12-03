@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.IO.Ports;
 
 namespace DriveShield;
@@ -8,12 +7,14 @@ public readonly record struct GpsPoint(double Lat, double Lon);
 
 // What the UI shows. Copied out under the lock so the UI never touches live state.
 public sealed record GpsView(bool Running, bool HasFix, double Lat, double Lon,
-                             double SpeedKmh, double CourseDeg, long SentencesSent, string LastRmc);
+                             double SpeedKmh, double CourseDeg, long MessagesSent);
 
 /// <summary>
-/// Pretends to be the NEO-M8N. Walks a fixed route at whatever speed the ECU sim
-/// is currently reporting and writes NMEA RMC + GGA sentences to a USB-UART adapter
-/// wired into the STM32's GPS RX pin. 9600 8N1, 1 Hz, same as the real module's defaults.
+/// Pretends to be the NEO-M8N the way the DriveShield firmware has it configured:
+/// binary UBX NAV-PVT messages at 115200 8N1, once per second. neo_m8_ubx.c only
+/// accepts B5 62 01 07 frames with a 92-byte payload, so no NMEA is sent.
+/// Walks a fixed route at whatever speed the ECU sim is reporting, so the GPS
+/// position and the CAN speed always agree.
 /// </summary>
 public sealed class GpsSimulator
 {
@@ -28,11 +29,11 @@ public sealed class GpsSimulator
         new(53.5590, -113.5115),
     ];
 
-    private const int BaudRate = 9600;
+    private const int BaudRate = 115200;      // neo_m8_ubx.c sets the USART for 115200
     private const int IntegrateMs = 100;      // position updated 10x per second internally
-    private const int SentenceMs = 1000;      // sentences sent once per second like the real module
-    private const double AltitudeM = 668.0;   // Edmonton is roughly 668 m above sea level
-    private const double GeoidSepM = -17.0;
+    private const int MessageMs = 1000;       // one NAV-PVT per second; firmware treats >2.5 s as stale
+    private const double AltitudeM = 668.0;  // Edmonton is roughly 668 m above sea level
+    private const double GeoidSepM = -17.0;   // ellipsoid height = MSL height + geoid separation
 
     private readonly object sync = new();
     private readonly GpsPoint[] route;
@@ -41,13 +42,11 @@ public sealed class GpsSimulator
     private double metresIntoSegment;
     private double currentSpeed;
     private long sent;
-    private string lastRmc = "";
     private int noFix;                   // 1 = pretend we lost the satellites
     private CancellationTokenSource? cts;
     private Task? worker;
 
     public event Action<string>? Log;
-    public string Talker { get; set; } = "GN"; // NEO-M8N default (GPS+GLONASS) is GN. Use GP if your parser wants $GPRMC.
 
     public GpsSimulator(Func<double> speedSourceKmh, GpsPoint[]? routePoints = null)
     {
@@ -88,7 +87,7 @@ public sealed class GpsSimulator
         lock (sync)
         {
             GpsPoint p = PositionLocked();
-            return new GpsView(IsRunning, !NoFix, p.Lat, p.Lon, currentSpeed, CourseLocked(), sent, lastRmc);
+            return new GpsView(IsRunning, !NoFix, p.Lat, p.Lon, currentSpeed, CourseLocked(), sent);
         }
     }
 
@@ -98,22 +97,22 @@ public sealed class GpsSimulator
         {
             using var port = new SerialPort(portName, BaudRate, Parity.None, 8, StopBits.One) { WriteTimeout = 500 };
             port.Open();
-            Log?.Invoke($"GPS sim started on {portName} at {BaudRate} baud.");
+            Log?.Invoke($"GPS sim started on {portName}: UBX NAV-PVT, {BaudRate} baud, 1 Hz.");
 
             var clock = Stopwatch.StartNew();
-            long lastTick = 0, lastSentence = -SentenceMs; // send the first pair straight away
+            long lastTick = 0, lastMessage = -MessageMs; // send the first one straight away
             while (!token.IsCancellationRequested)
             {
                 long now = clock.ElapsedMilliseconds;
                 Advance((now - lastTick) / 1000.0);
                 lastTick = now;
 
-                if (now - lastSentence >= SentenceMs)
+                if (now - lastMessage >= MessageMs)
                 {
-                    lastSentence = now;
-                    var (rmc, gga) = BuildSentences(DateTime.UtcNow);
-                    port.Write(rmc + gga);
-                    lock (sync) { sent += 2; lastRmc = rmc.TrimEnd(); }
+                    lastMessage = now;
+                    byte[] frame = BuildNavPvt(DateTime.UtcNow);
+                    port.Write(frame, 0, frame.Length);
+                    lock (sync) { sent++; }
                 }
                 await Task.Delay(IntegrateMs, token);
             }
@@ -142,51 +141,81 @@ public sealed class GpsSimulator
         }
     }
 
-    private (string rmc, string gga) BuildSentences(DateTime utc)
+    /// <summary>
+    /// One UBX NAV-PVT frame: B5 62 | 01 07 | 5C 00 | 92-byte payload | CK_A CK_B.
+    /// The firmware accepts a position when flags bit0 (gnssFixOK) is set, fixType
+    /// is 2..4 and lat/lon are in range; it accepts the time when valid&amp;7 == 7.
+    /// </summary>
+    public byte[] BuildNavPvt(DateTime utc)
     {
         GpsView v = View();
-        string time = utc.ToString("HHmmss.ff", CultureInfo.InvariantCulture);
-        string date = utc.ToString("ddMMyy", CultureInfo.InvariantCulture);
+        byte[] p = new byte[92];
+        using var w = new BinaryWriter(new MemoryStream(p)); // little-endian, same as UBX
 
-        if (!v.HasFix)
+        // GPS time of week in ms (GPS time runs 18 s ahead of UTC).
+        DateTime gps = utc.AddSeconds(18);
+        uint iTow = (uint)((((long)gps.DayOfWeek * 86400L + (long)gps.TimeOfDay.TotalSeconds) * 1000L
+                            + gps.Millisecond) % 604800000L);
+        w.Write(iTow);                            // 0  iTOW (ms)
+        w.Write((ushort)utc.Year);                // 4  year
+        w.Write((byte)utc.Month);                 // 6  month
+        w.Write((byte)utc.Day);                   // 7  day
+        w.Write((byte)utc.Hour);                  // 8  hour
+        w.Write((byte)utc.Minute);                // 9  min
+        w.Write((byte)utc.Second);                // 10 sec
+        w.Write((byte)(v.HasFix ? 0x07 : 0x00));  // 11 valid: date + time + fully resolved
+        w.Write(20U);                             // 12 tAcc (ns)
+        w.Write(utc.Millisecond * 1_000_000);     // 16 nano (ns)
+
+        if (v.HasFix)
         {
-            // What a real u-blox sends with no satellites: status V, quality 0, empty position.
-            return (Nmea($"{Talker}RMC,{time},V,,,,,,,{date},,,N"),
-                    Nmea($"{Talker}GGA,{time},,,,,0,00,99.99,,,,,,"));
+            double speedMs = v.SpeedKmh / 3.6;
+            double rad = v.CourseDeg * Math.PI / 180;
+            w.Write((byte)3);                     // 20 fixType: 3D
+            w.Write((byte)0x01);                  // 21 flags: gnssFixOK
+            w.Write((byte)0xE0);                  // 22 flags2: date/time confirmed
+            w.Write((byte)8);                     // 23 numSV
+            w.Write((int)Math.Round(v.Lon * 1e7));                    // 24 lon (1e-7 deg)
+            w.Write((int)Math.Round(v.Lat * 1e7));                    // 28 lat (1e-7 deg)
+            w.Write((int)((AltitudeM + GeoidSepM) * 1000));           // 32 height (mm)
+            w.Write((int)(AltitudeM * 1000));                         // 36 hMSL (mm)
+            w.Write(2500U);                                           // 40 hAcc (mm)
+            w.Write(4000U);                                           // 44 vAcc (mm)
+            w.Write((int)Math.Round(speedMs * Math.Cos(rad) * 1000)); // 48 velN (mm/s)
+            w.Write((int)Math.Round(speedMs * Math.Sin(rad) * 1000)); // 52 velE (mm/s)
+            w.Write(0);                                               // 56 velD (mm/s)
+            w.Write((int)Math.Round(speedMs * 1000));                 // 60 gSpeed (mm/s)
+            w.Write((int)Math.Round(v.CourseDeg * 1e5));              // 64 headMot (1e-5 deg)
+            w.Write(300U);                                            // 68 sAcc (mm/s)
+            w.Write(50000U);                                          // 72 headAcc (1e-5 deg)
+            w.Write((ushort)150);                                     // 76 pDOP (0.01)
         }
+        else
+        {
+            // What a real u-blox reports with no satellites: no fix, no position.
+            w.Write((byte)0);                     // 20 fixType: none
+            w.Write((byte)0);                     // 21 flags
+            w.Write((byte)0);                     // 22 flags2
+            w.Write((byte)0);                     // 23 numSV
+            for (int i = 0; i < 4; i++) w.Write(0);      // 24..39 lon, lat, height, hMSL
+            w.Write(uint.MaxValue);               // 40 hAcc (unknown)
+            w.Write(uint.MaxValue);               // 44 vAcc
+            for (int i = 0; i < 5; i++) w.Write(0);      // 48..67 velN, velE, velD, gSpeed, headMot
+            w.Write(uint.MaxValue);               // 68 sAcc
+            w.Write(uint.MaxValue);               // 72 headAcc
+            w.Write((ushort)9999);                // 76 pDOP
+        }
+        // 78..91: flags3, reserved, headVeh, magDec, magAcc stay zero.
 
-        string lat = ToNmea(v.Lat, isLat: true), lon = ToNmea(v.Lon, isLat: false);
-        string knots = (v.SpeedKmh / 1.852).ToString("0.000", CultureInfo.InvariantCulture);
-        string course = v.CourseDeg.ToString("0.00", CultureInfo.InvariantCulture);
-        string alt = AltitudeM.ToString("0.0", CultureInfo.InvariantCulture);
-        string sep = GeoidSepM.ToString("0.0", CultureInfo.InvariantCulture);
-
-        return (Nmea($"{Talker}RMC,{time},A,{lat},{lon},{knots},{course},{date},,,A"),
-                Nmea($"{Talker}GGA,{time},{lat},{lon},1,08,1.00,{alt},M,{sep},M,,"));
-    }
-
-    /// <summary>Wraps a body in $...*CS\r\n. Checksum = XOR of every char between $ and *.</summary>
-    public static string Nmea(string body)
-    {
-        byte cs = 0;
-        foreach (char c in body) cs ^= (byte)c;
-        return $"${body}*{cs:X2}\r\n";
-    }
-
-    /// <summary>
-    /// Decimal degrees to NMEA "ddmm.mmmmm,N" / "dddmm.mmmmm,W".
-    /// 53.5700 becomes 5334.20000,N (53 degrees + 0.57 x 60 = 34.2 minutes).
-    /// </summary>
-    public static string ToNmea(double degrees, bool isLat)
-    {
-        double abs = Math.Abs(degrees);
-        int deg = (int)abs;
-        double min = Math.Round((abs - deg) * 60.0, 5);
-        if (min >= 60.0) { deg++; min -= 60.0; } // rounding edge case
-        string d = deg.ToString(isLat ? "00" : "000", CultureInfo.InvariantCulture);
-        string m = min.ToString("00.00000", CultureInfo.InvariantCulture);
-        char hemi = isLat ? (degrees >= 0 ? 'N' : 'S') : (degrees >= 0 ? 'E' : 'W');
-        return $"{d}{m},{hemi}";
+        byte[] frame = new byte[100];
+        frame[0] = 0xB5; frame[1] = 0x62;         // sync
+        frame[2] = 0x01; frame[3] = 0x07;         // class NAV, id PVT
+        frame[4] = 92; frame[5] = 0;            // payload length
+        Array.Copy(p, 0, frame, 6, 92);
+        byte ckA = 0, ckB = 0;                    // 8-bit Fletcher over class..payload
+        for (int i = 2; i < 98; i++) { ckA += frame[i]; ckB += ckA; }
+        frame[98] = ckA; frame[99] = ckB;
+        return frame;
     }
 
     private GpsPoint PositionLocked()

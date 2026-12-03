@@ -6,7 +6,7 @@ static uint8_t phase, index, regSaved, lengthSaved, writeSaved, *dataSaved;
 static uint32_t started;
 static ServoRig rig;
 /* Abort releases peripheral state. Stuck external wiring is handled by backoff
- * and re-probe; this port does NOT claim electrical nine-clock bus recovery. */
+ * and re-probe. Startup bus recovery is done once in I2C1_BusRecover below. */
 void CornerPort_Abort(void *ctx)
 {
     (void)ctx;
@@ -17,11 +17,34 @@ void CornerPort_Abort(void *ctx)
     I2C1->CR1 = I2C_CR1_PE;
     phase = 0;
 }
+/* Free a sensor stuck holding SDA low after an MCU reset mid-transfer:
+ * 9 SCL clocks + STOP, done as plain GPIO before I2C1 takes the pins.
+ * Startup only (called once from CornerPort_Init), so the short busy-wait
+ * delays never run inside the main loop. */
+static void I2C1_BusRecover(void)
+{
+    GPIOB->OTYPER |= (1U << 8) | (1U << 9); /* open-drain */
+    GPIOB->PUPDR = (GPIOB->PUPDR & ~((3U << 16) | (3U << 18))) | (1U << 16) | (1U << 18);
+    GPIOB->BSRR = (1U << 8) | (1U << 9);    /* both released high */
+    GPIOB->MODER = (GPIOB->MODER & ~((3U << 16) | (3U << 18))) | (1U << 16) | (1U << 18);
+    for (int i = 0; i < 9; i++)
+    {
+        GPIOB->BRR = 1U << 8;  /* SCL low */
+        for (volatile int d = 0; d < 200; d++) {}
+        GPIOB->BSRR = 1U << 8; /* SCL high */
+        for (volatile int d = 0; d < 200; d++) {}
+    }
+    GPIOB->BRR = 1U << 9;      /* STOP: SDA low while SCL high... */
+    for (volatile int d = 0; d < 200; d++) {}
+    GPIOB->BSRR = 1U << 9;     /* ...then SDA high */
+    for (volatile int d = 0; d < 200; d++) {}
+}
 /* Dedicated I2C1 uses HSI16 regardless of the 64 MHz CPU clock. GPIO output
  * levels require external pull-ups; never power the servo from the MCU rail. */
 void CornerPort_Init(void)
 {
     RCC->IOPENR |= RCC_IOPENR_GPIOBEN;
+    I2C1_BusRecover(); /* release a stuck IMU before I2C1 takes PB8/PB9 */
     RCC->APBENR1 |= RCC_APBENR1_I2C1EN;
     RCC->CCIPR = (RCC->CCIPR & ~RCC_CCIPR_I2C1SEL_Msk) | (2U << RCC_CCIPR_I2C1SEL_Pos);
     GPIOB->MODER = (GPIOB->MODER & ~((3U << 16) | (3U << 18))) | (2U << 16) | (2U << 18);
