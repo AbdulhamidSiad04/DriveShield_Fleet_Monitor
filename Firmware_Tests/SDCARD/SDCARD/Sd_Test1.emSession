@@ -92,15 +92,6 @@
   <Watches active="0" update="Never"/>
  </Watch4>
  <Files>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../Lib/inc/spi.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="26" y="84" useTextEdit="1" path="../Lib/inc/clock.h" left="0" top="54" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../Lib/src/clock.c" left="0" top="97" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="16" y="8" useTextEdit="1" path="../Lib/inc/sd_spi.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="69" y="124" useTextEdit="1" path="../Lib/src/diskio.c" left="12" top="94" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="6" useTextEdit="1" path="../Lib/inc/diskio.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../Lib/inc/ff.h" left="0" top="39" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="1" y="440" useTextEdit="1" path="../SD_SPI_FatFs/sd_spi.c" left="0" top="410" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="24" y="58" useTextEdit="1" path="../Lib/inc/ffconf.h" left="0" top="58" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="main.c" left="0" selected="1" top="0" codecName="Default"/>
  </Files>
  <EMStudioWindow activeProject="Sd_Test1" fileDialogDefaultFilter="*.h" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="F:/CNT/Term-4/Capstone/Stm32/Lib/inc" debugSearchPath="" autoConnectCapabilities="3199"/>

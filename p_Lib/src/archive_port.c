@@ -69,7 +69,8 @@ int AP_Prepare(const uint8_t expectedId[16],uint32_t segments,AS_Config *out)
     if(attempted||!out||!expectedId||!segments||segments>AS_MAX_SEGMENTS)
     {Fail(AP_ARGUMENT);return 0;}
     attempted=1;cfg.Count=segments;memcpy(cfg.ArchiveId,expectedId,16);
-    result=f_mount(&fs,"",1);archivePortDebug.FatFsResult=result;
+    result=f_mount(&fs,"",1);
+    archivePortDebug.FatFsResult=result;
     if(result!=FR_OK){Fail(AP_FATFS);goto cleanup;}
     if(fs.fs_type!=FS_FAT16&&fs.fs_type!=FS_FAT32){Fail(AP_LAYOUT);goto cleanup;}
     for(uint32_t i=0;i<=segments;++i) {
@@ -78,7 +79,7 @@ int AP_Prepare(const uint8_t expectedId[16],uint32_t segments,AS_Config *out)
         else snprintf(name,sizeof(name),"DSARCH/SEG%05lu.BIN",(unsigned long)i);
         result=f_open(&file,name,FA_READ);archivePortDebug.FatFsResult=result;
         if(result!=FR_OK){Fail(AP_FATFS);goto cleanup;}opened=1;
-        if(f_size(&file)<1024U||f_size(&file)%512U||f_size(&file)>32U*1024U*1024U)
+        if(f_size(&file)<1024U||f_size(&file)%512U||f_size(&file)>128U*1024U*1024U)
         {Fail(AP_LAYOUT);goto cleanup;}
         sizes[i]=(uint32_t)(f_size(&file)/512U);
         result=f_read(&file,header,512,&got);archivePortDebug.FatFsResult=result;

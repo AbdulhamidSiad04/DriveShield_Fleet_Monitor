@@ -1,5 +1,7 @@
+using System;
 using System.Diagnostics;
 using System.IO.Ports;
+using System.Text;
 
 namespace DriveShield;
 
@@ -98,7 +100,11 @@ public sealed class GpsSimulator
             using var port = new SerialPort(portName, BaudRate, Parity.None, 8, StopBits.One) { WriteTimeout = 500 };
             port.Open();
             Log?.Invoke($"GPS sim started on {portName}: UBX NAV-PVT, {BaudRate} baud, 1 Hz.");
-
+            
+            // The ST-LINK return channel carries USART2 text from the board.
+            var debugLine = new StringBuilder(192);
+            bool discardLine = false;
+            var debugBytes = new byte[2048];
             var clock = Stopwatch.StartNew();
             long lastTick = 0, lastMessage = -MessageMs; // send the first one straight away
             while (!token.IsCancellationRequested)
@@ -113,6 +119,30 @@ public sealed class GpsSimulator
                     byte[] frame = BuildNavPvt(DateTime.UtcNow);
                     port.Write(frame, 0, frame.Length);
                     lock (sync) { sent++; }
+                }
+
+                int available = Math.Min(port.BytesToRead, debugBytes.Length);
+                if (available > 0)
+                {
+                    int count = port.Read(debugBytes, 0, available);
+                    for (int i = 0; i < count; ++i)
+                    {
+                        byte ch = debugBytes[i];
+                        if (ch == '\n')
+                        {
+                            if (!discardLine && debugLine.Length > 0)
+                                Log?.Invoke($"[STM32] {debugLine}");
+                            debugLine.Clear();
+                            discardLine = false;
+                        }
+                        else if (ch != '\r' && !discardLine)
+                        {
+                            if (ch < 32 || ch > 126 || debugLine.Length >= 256)
+                                discardLine = true;
+                            else
+                                debugLine.Append((char)ch);
+                        }
+                    }
                 }
                 await Task.Delay(IntegrateMs, token);
             }

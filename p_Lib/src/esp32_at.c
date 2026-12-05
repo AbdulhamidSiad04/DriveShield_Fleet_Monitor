@@ -59,6 +59,39 @@ void ESP32_UART_Init(void)
 
 }
 
+/* Reconfigure only the MCU side. Preserve the interrupt-driven RX setup.
+ * Assert RTS on both profiles so an already-flow-controlled ESP can answer. */
+#if DS_ESP_RESET_PC12
+/* Select open drain and preload LOW before enabling the output driver. */
+void ESP32_ResetAssert(void)
+{
+    RCC->IOPENR |= RCC_IOPENR_GPIOCEN;
+    (void)RCC->IOPENR;
+    GPIOC->OTYPER |= 1U << 12;
+    GPIOC->BRR = 1U << 12;
+    GPIOC->MODER = (GPIOC->MODER & ~(3U << 24)) | (1U << 24);
+}
+
+void ESP32_ResetRelease(void) { GPIOC->BSRR = 1U << 12; }
+#endif
+
+uint8_t ESP32_TxComplete(void) { return (USART1->ISR & USART_ISR_TC) != 0U; }
+
+void ESP32_SetProbeProfile(uint8_t fast)
+{
+    uint32_t mask = __get_PRIMASK();
+    __disable_irq();
+    USART1->CR1 &= ~USART_CR1_UE;
+    USART1->CR3 |= USART_CR3_RTSE;
+    if (fast) USART1->CR3 |= USART_CR3_CTSE;
+    else USART1->CR3 &= ~USART_CR3_CTSE;
+    USART1->BRR = SystemCoreClock / (fast ? ESP32_HIGH_SPEED_BAUD : ESP32_DEFAULT_BAUD);
+    USART1->ICR = USART_ICR_ORECF | USART_ICR_FECF | USART_ICR_NECF | USART_ICR_PECF;
+    USART1->RQR = USART_RQR_RXFRQ;
+    USART1->CR1 |= USART_CR1_UE;
+    __set_PRIMASK(mask);
+}
+
 void ESP32_SetHighSpeedBaud(void)
 {
   // Transmit the AT command using your string transmission function
@@ -222,7 +255,6 @@ int ESP32_EnableFlowControl(void)
             return 0; //ESP32 RTS is not asserting readiness
           }
           //3.3 V means ESP32 is asking STM32 to pause transmission
-
           //Ensure STM32 transmission is complete
           while(!(USART1->ISR & USART_ISR_TC));
 

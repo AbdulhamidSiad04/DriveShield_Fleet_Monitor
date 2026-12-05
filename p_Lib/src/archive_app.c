@@ -10,7 +10,7 @@
 /* Match the prepared archive. Increase file sizes with prepare_archive.py while
  * keeping this count aligned. Test UUID is inherited from your passed tests.
  * One firmware/configuration owns this archive; it is not an authentication key. */
-#define ARCHIVE_SEGMENTS 2U
+#define ARCHIVE_SEGMENTS 8U
 #define ARCHIVE_FLUSH_MS 2000U
 #define ARCHIVE_CHECKPOINT_MS 30000U
 #define ARCHIVE_CHECKPOINT_ACKS 20U

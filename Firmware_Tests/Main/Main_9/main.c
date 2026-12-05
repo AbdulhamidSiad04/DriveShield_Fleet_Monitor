@@ -24,6 +24,8 @@
 #include "system_time.h"
 #include <string.h>
 #include "archive_app.h"
+#include "archive_port.h"
+#include "cornering_config.h"
 
 /* Latest original event for debugger inspection. */
 static volatile DrivingEvent_t lastDrivingEvent;
@@ -68,6 +70,296 @@ static volatile struct
     char Key[RECORD_IDENTITY_CAPACITY];
 } recordIdentityDebug;
 
+static const char *const sdStates[] = {
+    [ARCHIVE_STARTING] = "starting",
+    [ARCHIVE_RUNNING] = "running",
+    [ARCHIVE_EJECTING] = "ejecting",
+    [ARCHIVE_SAFE] = "safe",
+    [ARCHIVE_STORAGE_FAULT] = "storage-fault",
+    [ARCHIVE_QUEUE_FAULT] = "queue-fault",
+};
+
+static const char *const prepFaults[] = {
+    [AP_NONE] = "none",
+    [AP_FATFS] = "fatfs",
+    [AP_LAYOUT] = "layout",
+    [AP_FRAGMENTED] = "fragmented",
+    [AP_OVERLAP] = "overlap",
+    [AP_IO] = "io",
+    [AP_ARGUMENT] = "argument",
+};
+
+static const char *const storeFaults[] = {
+    [AS_OK] = "ok",
+    [AS_BAD_CONFIG] = "bad-config",
+    [AS_IO_ERROR] = "io-error",
+    [AS_VERIFY_ERROR] = "verify-error",
+    [AS_BAD_CHECKPOINT] = "bad-checkpoint",
+    [AS_SERIAL_EXHAUSTED] = "serial-exhausted",
+    [AS_RUNTIME_CORRUPTION] = "runtime-corruption",
+    [AS_TOO_DAMAGED] = "too-damaged",
+};
+
+static const char *const mqttStates[] = {
+    [MQTT_BOOT] = "boot",
+    [MQTT_ECHO] = "echo",
+    [MQTT_MODE] = "mode",
+    [MQTT_JOIN] = "join",
+    [MQTT_SNTP_CONFIG] = "sntp-config",
+    [MQTT_CLEAN] = "clean",
+    [MQTT_USER] = "user",
+    [MQTT_SETTINGS] = "settings",
+    [MQTT_CONNECT] = "connect",
+    [MQTT_ONLINE] = "online",
+    [MQTT_PROMPT] = "prompt",
+    [MQTT_PUBLISH] = "publish",
+    [MQTT_BACKOFF] = "backoff",
+    [MQTT_FAULT] = "fault",
+    [MQTT_SNTP_WAIT] = "sntp-wait",
+    [MQTT_SUBSCRIBE] = "subscribe",
+    [MQTT_WAIT_ACK] = "wait-ack",
+    [MQTT_PING] = "ping",
+    [MQTT_PROBE] = "verify-uart",
+    [MQTT_RAW_WAIT] = "wait-raw-result",
+    [MQTT_RESET_HOLD] = "reset-low",
+    [MQTT_RESET_BOOT] = "reset-boot",
+};
+
+		
+
+
+
+static const char *const mqttFaults[] = {
+    [MQTT_FAULT_NONE] = "none",
+    [MQTT_FAULT_TIMEOUT] = "timeout",
+    [MQTT_FAULT_RX_LOSS] = "rx-loss",
+    [MQTT_FAULT_LINE] = "line",
+    [MQTT_FAULT_CONFIG] = "config",
+    [MQTT_FAULT_PAYLOAD] = "payload",
+    [MQTT_FAULT_PROTOCOL] = "protocol",
+    [MQTT_FAULT_QUEUE] = "queue",
+};
+
+static const char *const rtcStates[] = {
+    [RTC_WAIT_CLOCK] = "wait-clock",
+    [RTC_WAIT_GPS] = "wait-gps",
+    [RTC_WAIT_INIT] = "wait-init",
+    [RTC_WAIT_SHADOW] = "wait-shadow",
+    [RTC_RUNNING] = "running",
+    [RTC_FAILED] = "failed",
+};
+
+static const char *const imuStates[] = {
+    [IMU_STARTING] = "starting",
+    [IMU_CALIBRATING] = "calibrating",
+    [IMU_VALID] = "valid",
+    [IMU_FAULT] = "fault",
+};
+
+#define STATUS_NAME(table, value) ((unsigned)(value) < sizeof(table) / sizeof((table)[0]) ? (table)[(unsigned)(value)] : "unknown")
+
+/* One short line at a time. A busy UART yields to acquisition and SD immediately.
+ * Values are sampled when their line is formatted. A repeated request is coalesced. */
+static void ServiceStatus(uint8_t *requested, uint32_t now)
+{
+    static unsigned row;
+    static char line[192];
+    static size_t sent, length;
+    if (sent < length) {
+        for (unsigned i = 0; i < 16 && sent < length; ++i) {
+            if (!UART_TryTxByte(USART2, (uint8_t)line[sent])) break;
+            ++sent;
+        }
+        return;
+    }
+    if (!row) {
+        if (!*requested) return;
+        *requested = 0;
+    }
+    int n;
+    switch (row++) {
+
+    case 0: {
+        n = snprintf(line, sizeof line,
+            "[SYSTEM] uptime_ms=%lu boot=%lu\r\n",
+            (unsigned long)now,
+            (unsigned long)bootCounterValue);
+        break;
+    }
+
+    case 1: {
+        n = snprintf(line, sizeof line,
+            "[SD CARD] %s ready=%lu safe_to_remove=%lu eject_blocked=%lu\r\n",
+            STATUS_NAME(sdStates, archiveAppDebug.State),
+            (unsigned long)archiveAppDebug.Ready,
+            (unsigned long)archiveAppDebug.SafeToRemove,
+            (unsigned long)archiveAppDebug.EjectBlocked);
+        break;
+    }
+
+    case 2: {
+        n = snprintf(line, sizeof line,
+            "[SD CARD] prepare=%s FatFs_result=%lu file_index=%lu store=%s io_errors=%lu timeouts=%lu\r\n",
+            STATUS_NAME(prepFaults, archivePortDebug.Fault),
+            (unsigned long)archivePortDebug.FatFsResult,
+            (unsigned long)archivePortDebug.File,
+            STATUS_NAME(storeFaults, archiveAppDebug.StoreFault),
+            (unsigned long)sdAsyncDebug.Errors,
+            (unsigned long)sdAsyncDebug.Timeouts);
+        break;
+    }
+
+    case 3: {
+        n = snprintf(line, sizeof line,
+            "[SD CARD] recovered=%lu saved_this_boot=%lu pending_upload=%lu checkpoints=%lu dirty=%lu\r\n",
+            (unsigned long)archiveAppDebug.Recovered,
+            (unsigned long)archiveAppDebug.Saved,
+            (unsigned long)archiveAppDebug.Pending,
+            (unsigned long)archiveAppDebug.Checkpoints,
+            (unsigned long)archiveAppDebug.CheckpointDirty);
+        break;
+    }
+
+    case 4: {
+        n = snprintf(line, sizeof line,
+            "[SD CARD] sectors=%lu/%lu used_pct=%lu warning_pct=%lu full=%lu bad_sectors=%lu\r\n",
+            (unsigned long)archiveAppDebug.UsedSectors,
+            (unsigned long)archiveAppDebug.TotalSectors,
+            (unsigned long)archiveAppDebug.UsagePercent,
+            (unsigned long)archiveAppDebug.CapacityWarning,
+            (unsigned long)archiveAppDebug.Full,
+            (unsigned long)archiveAppDebug.BadSectors);
+        break;
+    }
+
+    case 5: {
+        n = snprintf(line, sizeof line,
+            "[SD CARD] prepare_ms=%lu recovery_ms=%lu recovery_done=%lu scanned=%lu write_last_ms=%lu write_max_ms=%lu service_gap_max_ms=%lu\r\n",
+            (unsigned long)archiveAppDebug.PrepareMs,
+            (unsigned long)archiveAppDebug.RecoveryMs,
+            (unsigned long)archiveAppDebug.RecoveryComplete,
+            (unsigned long)archiveAppDebug.ScannedSectors,
+            (unsigned long)archiveAppDebug.LastWriteMs,
+            (unsigned long)archiveAppDebug.MaxWriteMs,
+            (unsigned long)archiveAppDebug.MaxServiceGapMs);
+        break;
+    }
+
+    case 6: {
+        RecordQueueStats_t q;
+        RecordQueue_GetStats(&q);
+        n = snprintf(line, sizeof line,
+            "[RAM QUEUE] depth=%lu/%lu accepting=%lu oldest_age_max_ms=%lu rejected_telemetry=%lu rejected_events=%lu\r\n",
+            (unsigned long)q.Depth,
+            (unsigned long)RECORD_QUEUE_CAPACITY,
+            (unsigned long)q.Accepting,
+            (unsigned long)archiveAppDebug.MaxQueueAgeMs,
+            (unsigned long)q.TelemetryRejected,
+            (unsigned long)q.EventsRejected);
+        break;
+    }
+
+    case 7: {
+        n = snprintf(line, sizeof line,
+            "[GPS] init=%lu pvt_frames=%lu fresh=%lu fix_valid=%lu hacc_mm=%lu checksum_errors=%lu dma_errors=%lu service_gaps=%lu\r\n",
+            (unsigned long)gpsInitOK,
+            (unsigned long)NEO_M8_Stats.PvtPackets,
+            (unsigned long)NEO_M8_Stats.Fresh,
+            (unsigned long)NEO_M8_Stats.PositionValid,
+            (unsigned long)NEO_M8_PVT.hAcc,
+            (unsigned long)NEO_M8_Stats.ChecksumErrors,
+            (unsigned long)NEO_M8_Stats.DmaErrors,
+            (unsigned long)NEO_M8_Stats.ServiceGaps);
+        break;
+    }
+
+    case 8: {
+        n = snprintf(line, sizeof line,
+            "[RTC] %s synchronized=%lu error=%lu\r\n",
+            STATUS_NAME(rtcStates, rtcState),
+            (unsigned long)rtcSynchronized,
+            (unsigned long)rtcError);
+        break;
+    }
+
+    case 9: {
+        n = snprintf(line, sizeof line,
+            "[OBD-II] last_speed_kmh=%lu last_rpm=%lu speed_replies=%lu rpm_replies=%lu response_timeouts=%lu speed_queue_drops=%lu\r\n",
+            (unsigned long)vehicleData.Speed_kmh,
+            (unsigned long)vehicleData.EngineRPM,
+            (unsigned long)OBD2_GetResponseCount(OBD2_RESPONSE_SPEED),
+            (unsigned long)OBD2_GetResponseCount(OBD2_RESPONSE_RPM),
+            (unsigned long)canAppStats.ResponseTimeouts,
+            (unsigned long)OBD2_GetSpeedQueueDrops());
+        break;
+    }
+
+    case 10: {
+        n = snprintf(line, sizeof line,
+            "[DRIVING EVENTS] accel_confirmed=%lu braking_confirmed=%lu finalized=%lu dropped=%lu\r\n",
+            (unsigned long)drivingEventsStats.AccelerationEvents,
+            (unsigned long)drivingEventsStats.BrakingEvents,
+            (unsigned long)drivingEventsStats.EventsFinalized,
+            (unsigned long)drivingEventsStats.EventQueueDrops);
+        break;
+    }
+
+    case 11: {
+        n = snprintf(line, sizeof line,
+            "[IMU] %s samples=%lu bus_errors=%lu fifo_overruns=%lu pair_errors=%lu\r\n",
+            STATUS_NAME(imuStates, cornerAppDebug.Imu.State),
+            (unsigned long)cornerAppDebug.Imu.Samples,
+            (unsigned long)cornerAppDebug.Imu.BusErrors,
+            (unsigned long)cornerAppDebug.Imu.Overruns,
+            (unsigned long)cornerAppDebug.Imu.PairErrors);
+        break;
+    }
+
+    case 12: {
+        n = snprintf(line, sizeof line,
+            "[CORNERING] events=%lu queued=%lu pending=%lu drops=%lu service_gap_max_ms=%lu capture_drops=%lu\r\n",
+            (unsigned long)cornerAppDebug.Events,
+            (unsigned long)cornerAppDebug.Queued,
+            (unsigned long)cornerAppDebug.Pending,
+            (unsigned long)cornerAppDebug.EventDrops,
+            (unsigned long)cornerAppDebug.MaxServiceGapMs,
+            (unsigned long)cornerAppDebug.CaptureDrops);
+        break;
+    }
+
+    case 13: {
+        n = snprintf(line, sizeof line,
+            "[MQTT] %s fault=%s wifi_ip=%lu broker_connected=%lu published=%lu publish_fail=%lu reconnects=%lu idle_at_ok=%lu esp_resets=%lu\r\n",
+            STATUS_NAME(mqttStates, mqttStats.State),
+            STATUS_NAME(mqttFaults, mqttStats.Fault),
+            (unsigned long)mqttStats.WifiHasIp,
+            (unsigned long)mqttStats.BrokerConnected,
+            (unsigned long)mqttStats.Published,
+            (unsigned long)mqttStats.PublishFailures,
+            (unsigned long)mqttStats.Reconnects,
+            (unsigned long)mqttStats.Pings,
+            (unsigned long)mqttStats.EspResets);
+        break;
+    }
+
+    case 14: {
+        n = snprintf(line, sizeof line,
+            "[CLOUD ACK] storage_confirmed=%lu received=%lu ignored=%lu timeouts=%lu active_queue_seq=%lu\r\n",
+            (unsigned long)mqttStats.StorageAcknowledged,
+            (unsigned long)mqttStats.AckMessagesReceived,
+            (unsigned long)mqttStats.AcksIgnored,
+            (unsigned long)mqttStats.AckTimeouts,
+            (unsigned long)mqttStats.ActiveSequence);
+        row = 0;
+        break;
+    }
+
+    default: row = 0; return;
+    }
+    sent = 0;
+    length = n > 0 && (size_t)n < sizeof line ? (size_t)n : 0;
+}
+
 /* Initialize peripherals once, then cooperatively service acquisition and delivery. */
 int main(void)
    {
@@ -94,14 +386,14 @@ int main(void)
     UART_Init(USART2, 115200, 0);
 
     /* Startup messages remain outside the repeating main loop. */
-    UART_TxStr(USART2, "BOOT: UART ready\r\n");
+    UART_TxStr(USART2, "[SYSTEM] USART2 debug ready at 115200\r\n");
 
     /*
      * Configure the existing 1 ms application timebase.
      */
     if (SysTick_Config(SystemCoreClock / 1000U) != 0U)
     {
-        UART_TxStr(USART2, "SysTick configuration failed\r\n");
+        UART_TxStr(USART2, "[SYSTEM] 1 ms SysTick configuration failed\r\n");
         return 1;
     }
     
@@ -110,7 +402,7 @@ int main(void)
         char message[96];
 
         snprintf(message, sizeof message,
-                 "BOOT counter failed: status=%u flash=0x%08lX\r\n",
+                 "[BOOT ID] Flash counter failed status=%u flash=0x%08lX\r\n",
                  (unsigned)bootCounterStatus,
                  (unsigned long)bootCounterFlashStatus);
 
@@ -135,11 +427,11 @@ int main(void)
 //    }
 //#endif
     /* Initialize the CAN peripheral. */
-    UART_TxStr(USART2, "BOOT: entering FDCAN_Init\r\n");
+    UART_TxStr(USART2, "[CAN] Initializing FDCAN2\r\n");
     FDCAN_Init();
 
     /* Apply your existing 500 kbit/s configuration. */
-    UART_TxStr(USART2, "BOOT: setting CAN bitrate\r\n");
+    UART_TxStr(USART2, "[CAN] Configuring nominal 500 kbit/s\r\n");
     FDCAN_SetBaudRate();
 
     /* Accept standard CAN responses from identifier 0x7E8. */
@@ -149,10 +441,10 @@ int main(void)
     FDCAN_Interrupt_Config();
 
     /* Start communication with the simulator/ECU. */
-    UART_TxStr(USART2, "BOOT: entering FDCAN_Start\r\n");
+    UART_TxStr(USART2, "[CAN] Starting controller\r\n");
     FDCAN_Start();
 
-    UART_TxStr(USART2, "BOOT: CAN started\r\n");
+    UART_TxStr(USART2, "[CAN] Controller started\r\n");
 
     /* Obtain the current monotonic time for module initialization. */
     uint32_t nowMs = SystemTime_GetMs();
@@ -179,14 +471,13 @@ int main(void)
     /* Report failure once while allowing the rest of the application to run. */
     if (gpsInitOK == 0U)
     {
-        UART_TxStr(USART2, "BOOT: GPS initialization failed\r\n");
+        UART_TxStr(USART2, "[GPS] USART3 DMA initialization failed\r\n");
     }
 
     /* Refresh time after peripheral initialization. */
     nowMs = SystemTime_GetMs();
 
-    /* Start the nonblocking GPS-to-RTC synchronization state machine. */
-    RTC_GPS_Start(nowMs);
+
 
     /* Read the initial active-low button state. */
     uint8_t buttonRaw =
@@ -228,35 +519,18 @@ int main(void)
         Timer_Delay_us(TIM3, 50000U);
     }
 
-    /* Confirm communication before attempting a baud-rate change.
-     * This is a startup handshake, not a separate MQTT demo. */
-    if (ESP32_TestAT() == 0U)
+   uint8_t espReady = ESP32_TestAT();
+    
+    if (espReady)
     {
         /* Stop here because the starting UART connection is not established. */
-        UART_TxStr(USART2, "ESP32: initial UART handshake failed\r\n");
+        ESP32_SetHighSpeedBaud();
+        UART_TxStr(USART2, "[ESP32] Initial 115200 UART handshake failed\r\n");
+        espReady = ESP32_TestAT() && ESP32_EnableFlowControl();
         return 1;
-    }
-
-    /* Use your tested helper to switch the ESP32 and STM32 to 921600.
-     * Reception interrupts have not started, so the helper owns reception. */
-    ESP32_SetHighSpeedBaud();
-
-    /* Verify the resulting connection instead of assuming the switch worked. */
-    if (ESP32_TestAT() == 0U)
-    {
-        /* Do not start MQTT when the UART speed transition failed. */
-        UART_TxStr(USART2, "ESP32: high-speed UART handshake failed\r\n");
-        return 1;
-    }
-
-    /* Apply the flow-control setup used by your successful demo.
-     * Both sides must have compatible settings and the required wiring. */
-    if (ESP32_EnableFlowControl() == 0U)
-    {
-        /* Do not continue with an unconfirmed flow-control configuration. */
-        UART_TxStr(USART2, "ESP32: flow-control setup failed\r\n");
-        return 1;
-    }
+    }	
+    
+    if (!espReady) UART_TxStr(USART2, "[ESP32] Startup link unavailable; logging locally and probing UART.\r\n");
 
     /* Hand reception over to the interrupt-driven queue.
      * From this point onward, the MQTT parser consumes ESP32 responses. */
@@ -268,10 +542,14 @@ int main(void)
     MQTT_App_Init(SystemTime_GetMs());
     /* Start sensor calibration after the blocking ESP32 startup sequence. */
     CornerApp_Init(SystemTime_GetMs());
+    RTC_GPS_Start(SystemTime_GetMs());
 
 
-    UART_TxStr(USART2, "BOOT: entering main loop\r\n");
-    uint8_t statusRequested = 0;
+    UART_TxStr(USART2, "[SYSTEM] Starting acquisition and delivery\r\n");
+    uint8_t statusRequested = 1;
+#if GPS_SIM && !CORNER_CAPTURE_RAW
+    uint32_t lastAutoReportMs = SystemTime_GetMs();
+#endif
     uint8_t restartRequested = 0;
     uint32_t lastCapacityWarning = 0;
     ArchiveAppState lastArchiveState = ARCHIVE_STARTING;
@@ -376,93 +654,23 @@ int main(void)
                  * validation and advances boot identity before 
                  
                   records. */
-                UART_TxStr(USART2, "Restarting to validate inserted archive...\r\n");
+                UART_TxStr(USART2, "[SD CARD] Restarting to validate reinserted card\r\n");
                 NVIC_SystemReset();
             }
             else
             {
                 UART_TxStr(USART2,
-                    "Restart refused: need Safe=1 and idle MQTT; otherwise power-cycle the board.\r\n");
+                    "[SD CARD] Restart refused. Requires safe_to_remove=1 and idle MQTT.\r\n");
             }
         }
-        if (statusRequested && Archive_App_CanReport())
-        {
-            RecordQueueStats_t queue;
-            char message[640];
-            RecordQueue_GetStats(&queue);
-            /* Store counters are 64-bit internally. The prototype UART report
-             * displays their low 32 bits; inspect the structure for long runs. */
-            snprintf(message, sizeof message,
-                "\r\n--- DriveShield archive delivery ---\r\n"
-                "State=%u Ready=%lu Safe=%lu EjectBlocked=%lu PrepareFault=%lu StoreFault=%lu\r\n"
-                "Recovered=%lu Pending=%lu Saved=%lu CloudAck=%lu Checkpoints=%lu Dirty=%lu\r\n"
-                "Used=%lu/%lu Usage=%lu%% Warning=%lu Full=%lu BadSectors=%lu\r\n"
-                "Queue=%lu Accepting=%lu TelemetryRejected=%lu EventsRejected=%lu\r\n"
-                "SDErrors=%lu SDTimeouts=%lu MQTTFault=%u\r\n"
-                "MQTTState=%u Published=%lu PubFail=%lu Reconnects=%lu Pings=%lu Blind=%lu\r\n",
-                (unsigned)archiveAppDebug.State,
-                (unsigned long)archiveAppDebug.Ready,
-                (unsigned long)archiveAppDebug.SafeToRemove,
-                (unsigned long)archiveAppDebug.EjectBlocked,
-                (unsigned long)archiveAppDebug.PrepareFault,
-                (unsigned long)archiveAppDebug.StoreFault,
-                (unsigned long)archiveAppDebug.Recovered,
-                (unsigned long)archiveAppDebug.Pending,
-                (unsigned long)archiveAppDebug.Saved,
-                (unsigned long)archiveAppDebug.CloudAcknowledged,
-                (unsigned long)archiveAppDebug.Checkpoints,
-                (unsigned long)archiveAppDebug.CheckpointDirty,
-                (unsigned long)archiveAppDebug.UsedSectors,
-                (unsigned long)archiveAppDebug.TotalSectors,
-                (unsigned long)archiveAppDebug.UsagePercent,
-                (unsigned long)archiveAppDebug.CapacityWarning,
-                (unsigned long)archiveAppDebug.Full,
-                (unsigned long)archiveAppDebug.BadSectors,
-                (unsigned long)queue.Depth,(unsigned long)queue.Accepting,
-                (unsigned long)queue.TelemetryRejected,(unsigned long)queue.EventsRejected,
-                (unsigned long)sdAsyncDebug.Errors,(unsigned long)sdAsyncDebug.Timeouts,
-                (unsigned)mqttStats.Fault,
-                (unsigned)mqttStats.State,
-                (unsigned long)mqttStats.Published,
-                (unsigned long)mqttStats.PublishFailures,
-                (unsigned long)mqttStats.Reconnects,
-                (unsigned long)mqttStats.Pings,
-                (unsigned long)mqttStats.BlindSends);
-            UART_TxStr(USART2,message);
-            /* A second bounded-size report avoids truncating the existing status.
-             * Timings describe real operations; do not pause the debugger during
-             * timing runs. UART printing itself contributes to ServiceGapMaxMs. */
-            snprintf(message, sizeof message,
-                "PrepareMs=%lu RecoveryMs=%lu RecoveryDone=%lu Scanned=%lu\r\n"
-                "WriteLastMs=%lu WriteMaxMs=%lu QueueAgeMaxMs=%lu ServiceGapMaxMs=%lu\r\n",
-                (unsigned long)archiveAppDebug.PrepareMs,
-                (unsigned long)archiveAppDebug.RecoveryMs,
-                (unsigned long)archiveAppDebug.RecoveryComplete,
-                (unsigned long)archiveAppDebug.ScannedSectors,
-                (unsigned long)archiveAppDebug.LastWriteMs,
-                (unsigned long)archiveAppDebug.MaxWriteMs,
-                (unsigned long)archiveAppDebug.MaxQueueAgeMs,
-                (unsigned long)archiveAppDebug.MaxServiceGapMs);
-            UART_TxStr(USART2,message);
-            /* Actual acquisition/delivery counters remain visible after power cycles.
-             * Request status only between raw-capture runs to avoid mixed UART lines. */
-            snprintf(message, sizeof message,
-                "IMU=%lu Samples=%lu BusErrors=%lu FIFOOverruns=%lu PairErrors=%lu\r\n"
-                "Corners=%lu Queued=%lu Pending=%lu Drops=%lu ServiceGapMs=%lu CaptureDrops=%lu\r\n",
-                (unsigned long)cornerAppDebug.Imu.State,
-                (unsigned long)cornerAppDebug.Imu.Samples,
-                (unsigned long)cornerAppDebug.Imu.BusErrors,
-                (unsigned long)cornerAppDebug.Imu.Overruns,
-                (unsigned long)cornerAppDebug.Imu.PairErrors,
-                (unsigned long)cornerAppDebug.Events,
-                (unsigned long)cornerAppDebug.Queued,
-                (unsigned long)cornerAppDebug.Pending,
-                (unsigned long)cornerAppDebug.EventDrops,
-                (unsigned long)cornerAppDebug.MaxServiceGapMs,
-                (unsigned long)cornerAppDebug.CaptureDrops);
-            UART_TxStr(USART2,message);
-            statusRequested=0U;
+#if GPS_SIM && !CORNER_CAPTURE_RAW
+        /* USART2 RX is unavailable in simulator mode. TX remains available. */
+        if ((uint32_t)(nowMs - lastAutoReportMs) >= 10000U) {
+            lastAutoReportMs = nowMs;
+            statusRequested = 1U;
         }
+#endif
+        ServiceStatus(&statusRequested, SystemTime_GetMs());
         /* Refresh the monotonic application time. */
         nowMs = SystemTime_GetMs();
 

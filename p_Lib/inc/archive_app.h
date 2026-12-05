@@ -30,7 +30,7 @@ extern volatile ArchiveAppDebug archiveAppDebug;
  * Uses the existing Batch 2/3 archive geometry read from the validated files. */
 /* bench: 1 = zero the whole archive at boot (flash once, then set back to 0) */
 #ifndef ARCHIVE_WIPE_ON_BOOT
-#define ARCHIVE_WIPE_ON_BOOT 1
+#define ARCHIVE_WIPE_ON_BOOT 0
 #endif
 extern volatile uint32_t archiveWipeSectors, archiveWipeFailed;
 void Archive_App_Init(void);

@@ -31,7 +31,8 @@ typedef enum
     /* Publish finished; wait for confirmation of database storage. */
     MQTT_WAIT_ACK,
     /* bench test: plain AT every 5 s while idle, to see if the esp stays awake */
-    MQTT_PING
+    MQTT_PING,
+    MQTT_PROBE, MQTT_RAW_WAIT, MQTT_RESET_HOLD, MQTT_RESET_BOOT
 } MQTT_State_t;
 
 typedef enum {
@@ -52,6 +53,7 @@ typedef struct {
     uint32_t AckMessagesReceived; //Counts complete ACK-topic payloads received by the MQTT parser.
     uint32_t AcksIgnored; //Counts received ACK payloads that do not match the pending record.
     uint32_t Pings; // bench test: idle AT pings the esp answered with OK
+    uint32_t EspResets;
     uint32_t BlindSends; // bench test: payloads sent without seeing the ">" prompt
 } MQTT_Stats_t;
 

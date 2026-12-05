@@ -395,7 +395,7 @@ uint8_t NEO_M8_Init(USART_TypeDef *uart, uint32_t uart_clock_hz)
 
     /* Supply a clock to USART3. */
     RCC->APBENR1 |= RCC_APBENR1_USART3EN;
-    RCC->APBENR2 |= RCC_APBENR1_USART2EN;
+    
 
     /* Supply a clock to DMA1. */
     RCC->AHBENR |= RCC_AHBENR_DMA1EN;

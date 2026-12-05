@@ -4,6 +4,15 @@
 #include "stm32g0b1xx.h"
 #include "stdint.h"
 
+/* Enable only with STM32 PC12 wired to an active-low, 3.3 V pulled-up EN. */
+#ifndef DS_ESP_RESET_PC12
+#define DS_ESP_RESET_PC12 0
+#endif
+#if DS_ESP_RESET_PC12
+void ESP32_ResetAssert(void);
+void ESP32_ResetRelease(void);
+#endif
+
 #define ESP32_DEFAULT_BAUD 115200
 #define ESP32_HIGH_SPEED_BAUD 921600
 
@@ -15,6 +24,8 @@ void ESP32_UART_Init(void);
 //then reconfigures the STM32 USART3 to match the new speed.
 
 void ESP32_SetHighSpeedBaud(void);
+void ESP32_SetProbeProfile(uint8_t fast);
+uint8_t ESP32_TxComplete(void);
 
 uint8_t ESP32_TestHighSpeed(uint8_t attempts);
 

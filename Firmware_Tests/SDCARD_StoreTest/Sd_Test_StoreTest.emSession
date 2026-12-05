@@ -45,9 +45,9 @@
  </TraceWindow>
  <Watch1>
   <Watches active="1" update="Never">
-   <Watchpoint expression="dsStoreDebug" name="dsStoreDebug" radix="10" linenumber="0" filename=""/>
-   <Watchpoint expression="sdAsyncDebug" name="sdAsyncDebug" radix="10" linenumber="0" filename=""/>
-   <Watchpoint expression="backlogPortDebug" name="backlogPortDebug" radix="-1" linenumber="0" filename=""/>
+   <Watchpoint expression="dsStoreDebug" name="dsStoreDebug" radix="10" linenumber="0" filename="../SDCARD_StoreTest"/>
+   <Watchpoint expression="sdAsyncDebug" name="sdAsyncDebug" radix="10" linenumber="0" filename="../SDCARD_StoreTest"/>
+   <Watchpoint expression="backlogPortDebug" name="backlogPortDebug" radix="-1" linenumber="0" filename="../SDCARD_StoreTest"/>
   </Watches>
  </Watch1>
  <Watch2>
@@ -60,7 +60,7 @@
   <Watches active="0" update="Never"/>
  </Watch4>
  <Files>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="65" useTextEdit="1" path="main.c" left="0" top="50" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="65" useTextEdit="1" path="main.c" left="0" selected="1" top="132" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../p_Lib/src/ds_store.c" left="0" top="0" codecName="Default"/>
  </Files>
  <EMStudioWindow activeProject="Sd_Test_StoreTest" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="C:/Users/junio/Documents/GitHub/DriveShield-Fleet-Monitor/p_Lib/src" debugSearchPath="" autoConnectCapabilities="3199"/>
