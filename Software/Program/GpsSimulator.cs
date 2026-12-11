@@ -48,6 +48,31 @@ public sealed class GpsSimulator
     private CancellationTokenSource? cts;
     private Task? worker;
 
+    // Only the GPS worker writes to the port. One pending user command is enough.
+    private bool portReady;
+    private char? pendingCommand;
+    public bool CanSendCommand { get { lock (sync) return portReady && pendingCommand == null; } }
+
+    public bool TrySendCommand(char command)
+    {
+        command = char.ToUpperInvariant(command);
+        if (command is not ('E' or 'S' or 'R')) return false;
+        lock (sync)
+        {
+            if (!portReady || pendingCommand != null) return false;
+            pendingCommand = command;
+            return true;
+        }
+    }
+
+    private static byte[] BuildCommand(char command)
+    {
+        byte[] packet = [0xB5, 0x62, 0xF0, 0x01, 5, 0, (byte)'D', (byte)'S',
+                         (byte)'C', (byte)'1', (byte)command, 0, 0];
+        SetChecksum(packet);
+        return packet;
+    }
+
     public event Action<string>? Log;
 
     public GpsSimulator(Func<double> speedSourceKmh, GpsPoint[]? routePoints = null)
@@ -79,6 +104,7 @@ public sealed class GpsSimulator
 
     public async Task StopAsync()
     {
+        lock (sync) { portReady = false; pendingCommand = null; }
         cts?.Cancel();
         if (worker != null) { try { await worker; } catch { /* already logged */ } }
         cts?.Dispose(); cts = null; worker = null;
@@ -99,6 +125,7 @@ public sealed class GpsSimulator
         {
             using var port = new SerialPort(portName, BaudRate, Parity.None, 8, StopBits.One) { WriteTimeout = 500 };
             port.Open();
+            lock (sync) portReady = !token.IsCancellationRequested;
             Log?.Invoke($"GPS sim started on {portName}: UBX NAV-PVT, {BaudRate} baud, 1 Hz.");
             
             // The ST-LINK return channel carries USART2 text from the board.
@@ -119,6 +146,15 @@ public sealed class GpsSimulator
                     byte[] frame = BuildNavPvt(DateTime.UtcNow);
                     port.Write(frame, 0, frame.Length);
                     lock (sync) { sent++; }
+                }
+
+                char? command;
+                lock (sync) { command = pendingCommand; pendingCommand = null; }
+                if (command is char key && !token.IsCancellationRequested)
+                {
+                    byte[] packet = BuildCommand(key);
+                    port.Write(packet, 0, packet.Length);
+                    Log?.Invoke($"[PC] Sent {key} to the STM32.");
                 }
 
                 int available = Math.Min(port.BytesToRead, debugBytes.Length);
@@ -149,6 +185,10 @@ public sealed class GpsSimulator
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { Log?.Invoke($"GPS sim stopped: {ex.Message}"); return; }
+        finally
+        {
+            lock (sync) { portReady = false; pendingCommand = null; }
+        }
         Log?.Invoke("GPS sim stopped.");
     }
 
@@ -242,10 +282,20 @@ public sealed class GpsSimulator
         frame[2] = 0x01; frame[3] = 0x07;         // class NAV, id PVT
         frame[4] = 92; frame[5] = 0;            // payload length
         Array.Copy(p, 0, frame, 6, 92);
-        byte ckA = 0, ckB = 0;                    // 8-bit Fletcher over class..payload
-        for (int i = 2; i < 98; i++) { ckA += frame[i]; ckB += ckA; }
-        frame[98] = ckA; frame[99] = ckB;
+        SetChecksum(frame);
         return frame;
+    }
+
+    private static void SetChecksum(byte[] packet)
+    {
+        byte a = 0, b = 0;
+        for (int i = 2; i < packet.Length - 2; i++)
+        {
+            a = unchecked((byte)(a + packet[i]));
+            b = unchecked((byte)(b + a));
+        }
+        packet[^2] = a;
+        packet[^1] = b;
     }
 
     private GpsPoint PositionLocked()

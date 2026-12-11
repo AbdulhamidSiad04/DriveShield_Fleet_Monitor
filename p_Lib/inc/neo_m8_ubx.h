@@ -88,6 +88,10 @@ typedef struct
 extern volatile NEO_M8_Stats_t NEO_M8_Stats;
 extern volatile UBX_NAV_PVT_t NEO_M8_PVT;
 
+/* Optional DriveShield bench control packets. Register after Init, only on the
+ * simulator link. The handler runs synchronously in the main-loop parser. */
+void NEO_M8_SetCommandHandler(void (*handler)(uint8_t command));
+
 #ifndef NEO_M8_HOST_TEST
 
 extern volatile uint8_t rx_buffer[NEO_M8_RX_SIZE];
@@ -96,7 +100,7 @@ extern volatile uint8_t rx_buffer[NEO_M8_RX_SIZE];
 /**
  * @brief 
  * Initialize GPS reception.
- * @param uart USART3 for this version.
+ * @param uart USART3 for the GPS module, or USART2 already configured for 115200 8N1.
  * @param uart_clock_hz actual USART peripheral clock frequency.
  * Returns 1 on successful initialization, otherwise 0.
  */

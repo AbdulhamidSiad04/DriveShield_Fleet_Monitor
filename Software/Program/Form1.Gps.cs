@@ -12,6 +12,9 @@ public partial class Form1
     private readonly CheckBox gpsNoFix = new() { Text = "Lose fix", AutoSize = true, Margin = new Padding(8, 7, 8, 0) };
     private readonly Label gpsStatus = new() { AutoSize = true };
 
+    private readonly TextBox boardCommand = new() { Width = 35, MaxLength = 1 };
+    private readonly Button sendBoardCommand = new() { Text = "Send", AutoSize = true };
+
     private void InitializeGpsControls()
     {
         var sim = new GpsSimulator(ecu.CurrentTrueSpeedKmh); // GPS drives at the ECU's speed
@@ -33,7 +36,10 @@ public partial class Form1
         toolbar.Controls.AddRange(new Control[]
         {
             new Label { Text = "GPS sim (UBX, STLink port):", AutoSize = true, Margin = new Padding(0, 7, 8, 0) },
-            gpsPort, refreshPorts, gpsStart, gpsNoFix, reset
+            gpsPort, refreshPorts, gpsStart, gpsNoFix, reset,
+            new Label { Text = "STM32 (S status, E eject, R restart)", AutoSize = true,
+                        Margin = new Padding(12, 7, 4, 0) },
+            boardCommand, sendBoardCommand
         });
         Controls.Add(toolbar);
         gpsStatus.Location = new Point(12, toolbar.Bottom + 2);
@@ -43,6 +49,29 @@ public partial class Form1
         rtbLog.Top = toolbar.Bottom + 28;
         rtbLog.Height = Math.Max(100, bottom - rtbLog.Top);
         MinimumSize = new Size(MinimumSize.Width, Math.Max(MinimumSize.Height, rtbLog.Top + 180));
+
+        void SubmitCommand()
+        {
+            string input = boardCommand.Text.Trim().ToUpperInvariant();
+            if (input is not ("S" or "E" or "R"))
+            {
+                Enqueue("Enter S for status, E for SD eject, or R for restart.");
+                return;
+            }
+            if (!sim.TrySendCommand(input[0]))
+            {
+                Enqueue("STM32 command unavailable. Check the GPS serial connection and try again.");
+                return;
+            }
+            boardCommand.Clear();
+        }
+        sendBoardCommand.Click += (_, _) => SubmitCommand();
+        boardCommand.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.Enter) return;
+            e.SuppressKeyPress = true;
+            SubmitCommand();
+        };
 
         RefreshGpsPorts();
         refreshPorts.Click += (_, _) => RefreshGpsPorts();
@@ -82,7 +111,9 @@ public partial class Form1
     private void UpdateGpsControls()
     {
         if (gps == null) return;
+        sendBoardCommand.Enabled = gps.CanSendCommand;
         GpsView v = gps.View();
+        boardCommand.Enabled = v.Running;
         gpsStart.Text = v.Running ? "Stop GPS" : "Start GPS";
         gpsPort.Enabled = !v.Running;
         string pos = string.Create(CultureInfo.InvariantCulture,

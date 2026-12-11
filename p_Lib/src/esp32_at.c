@@ -1,6 +1,7 @@
 #include "esp32_at.h"
 #include "gpio.h"
 #include "timer.h"
+#include "system_time.h"
 #include "string.h"
 volatile uint32_t esp3_status_after_test;
 volatile uint32_t esp3_clock_source;
@@ -77,19 +78,93 @@ void ESP32_ResetRelease(void) { GPIOC->BSRR = 1U << 12; }
 
 uint8_t ESP32_TxComplete(void) { return (USART1->ISR & USART_ISR_TC) != 0U; }
 
-void ESP32_SetProbeProfile(uint8_t fast)
+static void SetUartProfile(uint32_t baud, uint8_t useCts)
 {
     uint32_t mask = __get_PRIMASK();
     __disable_irq();
     USART1->CR1 &= ~USART_CR1_UE;
     USART1->CR3 |= USART_CR3_RTSE;
-    if (fast) USART1->CR3 |= USART_CR3_CTSE;
+    if (useCts) USART1->CR3 |= USART_CR3_CTSE;
     else USART1->CR3 &= ~USART_CR3_CTSE;
-    USART1->BRR = SystemCoreClock / (fast ? ESP32_HIGH_SPEED_BAUD : ESP32_DEFAULT_BAUD);
+    USART1->BRR = SystemCoreClock / baud;
     USART1->ICR = USART_ICR_ORECF | USART_ICR_FECF | USART_ICR_NECF | USART_ICR_PECF;
     USART1->RQR = USART_RQR_RXFRQ;
     USART1->CR1 |= USART_CR1_UE;
     __set_PRIMASK(mask);
+}
+
+void ESP32_SetProbeProfile(uint8_t fast)
+{
+    SetUartProfile(fast ? ESP32_HIGH_SPEED_BAUD : ESP32_DEFAULT_BAUD, fast);
+}
+
+/* Poll TX and RX together during startup so echo at 921600 cannot fill RDR.
+ * One deadline covers blocked CTS, transmission, and the complete reply line. */
+static uint8_t BootCommand(const char *command)
+{
+    const uint32_t started = SystemTime_GetMs();
+    char line[3];
+    unsigned used = 0U;
+    uint8_t byte;
+    USART1->RQR = USART_RQR_RXFRQ;
+    USART1->ICR = USART_ICR_ORECF | USART_ICR_FECF | USART_ICR_NECF | USART_ICR_PECF;
+
+    while ((uint32_t)(SystemTime_GetMs() - started) < 500U) {
+        if (*command && UART_TryTxByte(USART1, (uint8_t)*command))
+            ++command;
+
+        if (USART1->ISR & (USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE | USART_ISR_PE))
+            return 0U;
+        if (!UART_RxByte(USART1, &byte))
+            continue;
+
+        if (byte == '\n') {
+            if (!*command && ESP32_TxComplete() && used == 3U &&
+                memcmp(line, "OK\r", 3U) == 0)
+                return 1U;
+            used = 0U;
+        } else if (used < sizeof(line)) {
+            line[used++] = (char)byte;
+        } else {
+            used = sizeof(line) + 1U; /* Ignore the rest of a longer line. */
+        }
+    }
+    return 0U;
+}
+
+void ESP32_WaitForLink(void)
+{
+    UART_TxStr(USART2, "[ESP32] Waiting for the USART1 startup handshake\r\n");
+    for (unsigned i = 0; i < 40U; ++i)
+        Timer_Delay_us(TIM3, 50000U);
+
+    for (;;) {
+        SetUartProfile(ESP32_DEFAULT_BAUD, 0U);
+        if (BootCommand("\r\nAT\r\n")) {
+            /* The baud-change reply can arrive at either speed. The next AT
+             * exchange is the proof that the transition actually succeeded. */
+            (void)BootCommand("AT+UART_CUR=921600,8,1,0,0\r\n");
+            Timer_Delay_us(TIM3, 50000U);
+        }
+
+        /* Also covers a warm ESP32 already at 921600. Keep MCU RTS active
+         * and postpone gating MCU TX on CTS until the ESP enables its RTS. */
+        SetUartProfile(ESP32_HIGH_SPEED_BAUD, 0U);
+        if (!BootCommand("\r\nAT\r\n")) {
+            UART_TxStr(USART2, "[ESP32] No verified 921600 link; retrying\r\n");
+        } else if (!BootCommand("AT+UART_CUR=921600,8,1,0,3\r\n")) {
+            UART_TxStr(USART2, "[ESP32] RTS/CTS setup not acknowledged; retrying\r\n");
+        } else {
+            ESP32_SetProbeProfile(1U);
+            if (BootCommand("AT\r\n")) {
+                UART_TxStr(USART2, "[ESP32] USART1 link verified: 921600, RTS/CTS\r\n");
+                return;
+            }
+            UART_TxStr(USART2, "[ESP32] Final AT with RTS/CTS failed; retrying\r\n");
+        }
+        for (unsigned i = 0; i < 20U; ++i)
+            Timer_Delay_us(TIM3, 50000U);
+    }
 }
 
 void ESP32_SetHighSpeedBaud(void)

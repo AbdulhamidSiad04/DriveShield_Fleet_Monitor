@@ -12,7 +12,7 @@
  *
  * Check the SEGGER memory map after building.
  */
-#define RECORD_QUEUE_CAPACITY  32U
+#define RECORD_QUEUE_CAPACITY  160U
 
 
 /* Statistics visible through RecordQueue_GetStats(). */

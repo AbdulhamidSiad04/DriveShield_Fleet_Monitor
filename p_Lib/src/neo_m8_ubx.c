@@ -32,6 +32,22 @@ static uint8_t frame[UBX_PVT_FRAME_LEN];
 
 //Number of bytes currently stored in frame.
 static uint16_t used;
+static void (*commandHandler)(uint8_t);
+
+void NEO_M8_SetCommandHandler(void (*handler)(uint8_t))
+{
+    commandHandler = handler;
+}
+
+static int ChecksumValid(const uint8_t *packet, size_t size)
+{
+    uint8_t a = 0, b = 0;
+    for (size_t i = 2; i < size - 2; ++i) {
+        a = (uint8_t)(a + packet[i]);
+        b = (uint8_t)(b + a);
+    }
+    return a == packet[size - 2] && b == packet[size - 1];
+}
 
 /**
  * @brief 
@@ -101,6 +117,7 @@ static void Freshness(uint32_t now)
  */
 static void ResetParser(void)
 {
+    commandHandler = NULL;
     used = 0U;
     /*
      * Fill the complete navigation structure with zero bytes.
@@ -149,8 +166,6 @@ static void ResetParser(void)
  */
 static void Feed(uint8_t byte, uint32_t now)
 {
-    uint16_t i;              /* Index used while calculating the checksum. */
-    uint8_t a, b;            /* Two UBX checksum accumulators. */
     UBX_NAV_PVT_t decoded;   /* Temporary decoded payload. */
 
     /* Count every byte passed through this parser. */
@@ -199,6 +214,24 @@ static void Feed(uint8_t byte, uint32_t now)
             return;
         }
 
+        /* Private bench packet: B5 62 F0 01 05 00 "DSC1" cmd CK_A CK_B. */
+        if (commandHandler && frame[2] == 0xF0U && frame[3] == 1U &&
+            frame[4] == 5U && frame[5] == 0U)
+        {
+            const size_t packetSize = 13U;
+            if (used < packetSize) return;
+            uint8_t command = frame[10];
+            if (ChecksumValid(frame, packetSize) && memcmp(frame + 6, "DSC1", 4) == 0 &&
+                (command == 'S' || command == 'E' || command == 'R')) {
+                commandHandler(command);
+                used -= (uint16_t)packetSize;
+                memmove(frame, frame + packetSize, used);
+            } else {
+                DropFirst();
+            }
+            continue;
+        }
+
         /*
          * Accept only:
          * class = 0x01: NAV
@@ -227,30 +260,17 @@ static void Feed(uint8_t byte, uint32_t now)
             return;
         }
 
-        /* Start checksum calculation from zero. */
-        a = 0U;
-        b = 0U;
-
-        /*
-         * Checksum covers frame bytes 2 through 97:
-         * class, ID, length, and payload.
-         *
-         * It excludes both sync bytes and both checksum bytes.
-         */
-        for (i = 2U; i < 98U; ++i)
-        {
-            /* Add the current byte, retaining the lowest 8 bits. */
-            a = (uint8_t)(a + frame[i]);
-
-            /* Add the updated first accumulator to the second. */
-            b = (uint8_t)(b + a);
-        }
-
-        /* Compare calculated checksums with the received checksums. */
-        if (a != frame[98] || b != frame[99])
+        if (!ChecksumValid(frame, UBX_PVT_FRAME_LEN))
         {
             /* This candidate is corrupt or incorrectly aligned. */
             ++NEO_M8_Stats.ChecksumErrors;
+
+            /* A rejected GPS payload must never be reinterpreted as a bench
+             * command. A later complete packet provides a fresh boundary. */
+            if (commandHandler) {
+                used = 0U;
+                return;
+            }
 
             /* Search inside the retained bytes for another start. */
             DropFirst();
@@ -370,7 +390,7 @@ static void Discard(void)
 
 
 
-/* Configure USART3 and circular DMA reception. */
+/* Attach the circular RX DMA channel to the selected UART. */
 uint8_t NEO_M8_Init(USART_TypeDef *uart, uint32_t uart_clock_hz)
 {
     /* Start with cleared navigation data and counters. */
@@ -379,23 +399,10 @@ uint8_t NEO_M8_Init(USART_TypeDef *uart, uint32_t uart_clock_hz)
     /* Mark the hardware interface as unavailable until validated. */
     gps_uart = 0;
 
-    /*
-     * This implementation deliberately supports USART3 only.
-     *
-     * At 16-times oversampling, 115200 baud needs a clock
-     * of at least 16 * 115200 = 1843200 Hz.
-     */
-    //if (uart != USART3 || uart_clock_hz < 1843200U)
-    //{
-    //    return 0U;
-    //}
+    if ((uart != USART2 && uart != USART3) || uart_clock_hz < 1843200U)
+        return 0U;
 
-    /* Remember the accepted USART register-block pointer. */
     gps_uart = uart;
-
-    /* Supply a clock to USART3. */
-    RCC->APBENR1 |= RCC_APBENR1_USART3EN;
-    
 
     /* Supply a clock to DMA1. */
     RCC->AHBENR |= RCC_AHBENR_DMA1EN;
@@ -403,35 +410,18 @@ uint8_t NEO_M8_Init(USART_TypeDef *uart, uint32_t uart_clock_hz)
     /* Read back the register after enabling the peripheral clock. */
     (void)RCC->AHBENR;
 
-    /*
-     * Clear USART3SEL to select PCLK as the USART3 clock source.
-     * uart_clock_hz must therefore describe the actual PCLK.
-     */
-    RCC->CCIPR &= ~RCC_CCIPR_USART3SEL;
-
-    /*
-     * Disable the USART and clear previous mode settings.
-     * Default word length/parity/oversampling give 8-bit,
-     * no-parity operation with 16-times oversampling.
-     */
-    uart->CR1 = 0U;
-
-    /* Clear special modes and select one stop bit. */
-    uart->CR2 = 0U;
-
-    /* Clear flow-control and DMA settings before configuring them. */
-    uart->CR3 = 0U;
-
-    /* USART clock prescaler = divide by 1. */
-    uart->PRESC = 0U;
-
-    /*
-     * Compute the baud divisor, rounded to the nearest integer.
-     *
-     * 57600 is half of 115200.
-     * At 64 MHz the resulting BRR value is 556.
-     */
-    uart->BRR = (uart_clock_hz + 57600U) / 115200U;
+    /* main has already initialized USART2 for the ST-LINK console.
+     * Keep its transmitter running. USART3 is owned by this driver. */
+    if (uart == USART3) {
+        RCC->APBENR1 |= RCC_APBENR1_USART3EN;
+        (void)RCC->APBENR1;
+        RCC->CCIPR &= ~RCC_CCIPR_USART3SEL;
+        uart->CR1 = 0U;
+        uart->CR2 = 0U;
+        uart->CR3 = 0U;
+        uart->PRESC = 0U;
+        uart->BRR = (uart_clock_hz + 57600U) / 115200U;
+    }
 
     /*
      * Clear old error flags by writing their clear bits:
@@ -451,15 +441,10 @@ uint8_t NEO_M8_Init(USART_TypeDef *uart, uint32_t uart_clock_hz)
      */
     DMA1_Channel2->CCR = 0U;
 
-    /*
-     * Route USART3_RX requests to DMA1 channel 2.
-     *
-     * DMAMUX channels are numbered from zero:
-     * DMAMUX channel 1 corresponds to DMA channel 2.
-     *
-     * USART3_RX request number is 54.
-     */
-    DMAMUX1_Channel1->CCR = 54U;
+    /* STM32G0B1: mux channel 1 feeds DMA1 channel 2. */
+    const uint32_t usart2RxRequest = 52U;
+    const uint32_t usart3RxRequest = 54U;
+    DMAMUX1_Channel1->CCR = uart == USART2 ? usart2RxRequest : usart3RxRequest;
 
     /*
      * Peripheral source address: USART receive-data register.
@@ -506,7 +491,7 @@ uint8_t NEO_M8_Init(USART_TypeDef *uart, uint32_t uart_clock_hz)
     have_service = 0U;
 
     /* Allow received UART bytes to generate DMA requests. */
-    uart->CR3 = USART_CR3_DMAR;
+    uart->CR3 |= USART_CR3_DMAR;
 
     /*
      * RE: enable receiving.
@@ -516,7 +501,7 @@ uint8_t NEO_M8_Init(USART_TypeDef *uart, uint32_t uart_clock_hz)
      * Transmitting is available for future commands;
      * this test does not send receiver-configuration commands.
      */
-    uart->CR1 = USART_CR1_RE |
+    uart->CR1 |= USART_CR1_RE |
                 USART_CR1_TE |
                 USART_CR1_UE;
 

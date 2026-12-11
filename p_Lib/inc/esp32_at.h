@@ -16,12 +16,16 @@ void ESP32_ResetRelease(void);
 #define ESP32_DEFAULT_BAUD 115200
 #define ESP32_HIGH_SPEED_BAUD 921600
 
-//Initializes USART3 and the associated GPIOs for ESP32 communication.
+//Initializes USART1 and the associated GPIOs for ESP32 communication.
 //This starts at default 115200 baud rate
 void ESP32_UART_Init(void);
 
+/* Startup only, after SysTick and the TIM3 microsecond timebase are running.
+ * Poll USART1 until 921600 baud and RTS/CTS are verified, before ESP32_RxStart. */
+void ESP32_WaitForLink(void);
+
 //Commands the ESP32 to switch to a high-speed baud rate with hardware flow control.
-//then reconfigures the STM32 USART3 to match the new speed.
+//then reconfigures the STM32 USART1 to match the new speed.
 
 void ESP32_SetHighSpeedBaud(void);
 void ESP32_SetProbeProfile(uint8_t fast);

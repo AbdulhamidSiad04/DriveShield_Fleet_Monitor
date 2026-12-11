@@ -27,6 +27,12 @@
 #include "archive_port.h"
 #include "cornering_config.h"
 
+/* 1: WinForms sends GPS and framed commands over the ST-LINK VCP.
+ * 0: physical GPS on USART3 and single-character terminal input on USART2. */
+#ifndef GPS_SIM
+#define GPS_SIM 1
+#endif
+
 /* Latest original event for debugger inspection. */
 static volatile DrivingEvent_t lastDrivingEvent;
 
@@ -360,6 +366,25 @@ static void ServiceStatus(uint8_t *requested, uint32_t now)
     length = n > 0 && (size_t)n < sizeof line ? (size_t)n : 0;
 }
 
+static uint8_t statusRequested = 1U;
+static uint8_t restartRequested;
+
+static void HandleConsoleCommand(uint8_t command)
+{
+    switch (command) {
+    case 's': case 'S':
+        statusRequested = 1U;
+        break;
+    case 'e': case 'E':
+        Archive_App_RequestEject();
+        statusRequested = 1U;
+        break;
+    case 'r': case 'R':
+        restartRequested = 1U;
+        break;
+    }
+}
+
 /* Initialize peripherals once, then cooperatively service acquisition and delivery. */
 int main(void)
    {
@@ -377,10 +402,7 @@ int main(void)
     GPIO_InitInputPullUp(GPIOC, 13);
     /* Configure the working USART2 debug pin assignments. */
     GPIO_InitAlternateF(GPIOA, 2, 1);
-#define GPS_SIM 1   /* 1 = GPS simulator on ST-LINK (no Tera Term commands), 0 = real GPS + Tera Term commands */
-#if !GPS_SIM
     GPIO_InitAlternateF(GPIOA, 3, 1);
-#endif
 
     /* Initialize debug communication using your UART library. */
     UART_Init(USART2, 115200, 0);
@@ -413,6 +435,12 @@ int main(void)
             __WFI();
         }
     }
+    /* Establish the local link before preparing storage or starting acquisition. */
+    ESP32_UART_Init();
+    Timer_SetDelay_us(TIM3);
+    ESP32_WaitForLink();
+    ESP32_RxStart();
+
     /* Identity must exist before queue admission. Archive file validation runs
      * before CAN/GPS scheduling; all subsequent SD work is cooperative. */
     RecordQueue_Init();
@@ -461,17 +489,20 @@ int main(void)
 
     /* Queue was initialized before archive preparation above. */
 
-    /* Preserve the GPS pin configuration from  working application. */
+#if GPS_SIM
+    /* One reader for USART2 RX. TX remains available for status messages. */
+    gpsInitOK = NEO_M8_Init(USART2, SystemCoreClock);
+    if (gpsInitOK) NEO_M8_SetCommandHandler(HandleConsoleCommand);
+#else
     GPIO_InitAlternateF(GPIOC, 10, 0);
     GPIO_InitAlternateF(GPIOC, 11, 0);
-
-    /* Initialize the existing GPS UART/DMA driver. */
     gpsInitOK = NEO_M8_Init(USART3, SystemCoreClock);
+#endif
 
     /* Report failure once while allowing the rest of the application to run. */
     if (gpsInitOK == 0U)
     {
-        UART_TxStr(USART2, "[GPS] USART3 DMA initialization failed\r\n");
+        UART_TxStr(USART2, "[GPS] UART RX DMA initialization failed\r\n");
     }
 
     /* Refresh time after peripheral initialization. */
@@ -504,39 +535,6 @@ int main(void)
     /* Force an initial history entry, even if RTC UTC is not valid yet. */
     uint8_t firstUtcObservation = 1U;
 
-   /* Configure STM32 USART1 at the initial 115200 baud rate.
-     * The ESP32 must also be operating at 115200 at this point. */
-    ESP32_UART_Init();
-
-    /* Prepare TIM3 for the delays . */
-    Timer_SetDelay_us(TIM3);
-    
-    /* Allow the ESP32 time to boot.
-     * This is a startup-only wait, before normal acquisition begins. */
-    for (uint16_t i = 0U; i < 40U; i++)
-    {
-        /* Forty intervals of 50 milliseconds total two seconds. */
-        Timer_Delay_us(TIM3, 50000U);
-    }
-
-   uint8_t espReady = ESP32_TestAT();
-    
-    if (espReady)
-    {
-        /* Stop here because the starting UART connection is not established. */
-        ESP32_SetHighSpeedBaud();
-        UART_TxStr(USART2, "[ESP32] Initial 115200 UART handshake failed\r\n");
-        espReady = ESP32_TestAT() && ESP32_EnableFlowControl();
-        return 1;
-    }	
-    
-    if (!espReady) UART_TxStr(USART2, "[ESP32] Startup link unavailable; logging locally and probing UART.\r\n");
-
-    /* Hand reception over to the interrupt-driven queue.
-     * From this point onward, the MQTT parser consumes ESP32 responses. */
-    ESP32_RxStart();
-
-    
     /* Initialize the cooperative Wi-Fi/MQTT state machine.
      * It will configure Wi-Fi and connect to the broker from the main loop. */
     MQTT_App_Init(SystemTime_GetMs());
@@ -546,11 +544,9 @@ int main(void)
 
 
     UART_TxStr(USART2, "[SYSTEM] Starting acquisition and delivery\r\n");
-    uint8_t statusRequested = 1;
 #if GPS_SIM && !CORNER_CAPTURE_RAW
     uint32_t lastAutoReportMs = SystemTime_GetMs();
 #endif
-    uint8_t restartRequested = 0;
     uint32_t lastCapacityWarning = 0;
     ArchiveAppState lastArchiveState = ARCHIVE_STARTING;
     while (1)
@@ -613,24 +609,10 @@ int main(void)
             statusRequested = 1U;
         lastCapacityWarning = archiveAppDebug.CapacityWarning;
         lastArchiveState = archiveAppDebug.State;
+#if !GPS_SIM
         if ((USART2->ISR & USART_ISR_RXNE_RXFNE) != 0U)
         {
-            uint8_t received = (uint8_t)USART2->RDR;
-
-            /* Accept either case; terminal CR/LF characters are simply ignored. */
-            if (received == 's' || received == 'S')
-            {
-                statusRequested = 1U;
-            }
-            else if (received == 'e' || received == 'E')
-            {
-                Archive_App_RequestEject();
-                statusRequested = 1U;
-            }
-            else if (received == 'r' || received == 'R')
-            {
-                restartRequested = 1U;
-            }
+            HandleConsoleCommand((uint8_t)USART2->RDR);
         }
 
         /* Clear a receive overrun so later status commands can still be received. */
@@ -638,6 +620,7 @@ int main(void)
         {
             USART2->ICR = USART_ICR_ORECF;
         }
+#endif
 
         /*
          * Print only on request, when no asynchronous SD transaction is active.
@@ -664,7 +647,7 @@ int main(void)
             }
         }
 #if GPS_SIM && !CORNER_CAPTURE_RAW
-        /* USART2 RX is unavailable in simulator mode. TX remains available. */
+        /* Keep the existing periodic bench report in addition to on-demand status. */
         if ((uint32_t)(nowMs - lastAutoReportMs) >= 10000U) {
             lastAutoReportMs = nowMs;
             statusRequested = 1U;
