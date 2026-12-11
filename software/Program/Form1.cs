@@ -6,6 +6,9 @@ public partial class Form1 : Form
 {
     private readonly EcuSimulator ecu = new();
     private readonly DisplayLogBuffer displayLog = new();
+    
+    // Created once and reused when the user hides/reopens the debug window.
+    private readonly Stm32DebugForm stm32Debug = new();
     private readonly Button pauseLog = new() { Text = "Pause log", AutoSize = true };
     private readonly CheckBox silentEcu = new() { Text = "ECU silent (no OBD replies)", AutoSize = true };
     private readonly CheckBox autoScroll = new() { Text = "Auto-scroll", Checked = true, AutoSize = true };
@@ -37,7 +40,13 @@ public partial class Form1 : Form
         UpdateVehicle();
         refresh.Tick += (_, _) => RefreshView();
         refresh.Start();
-        Disposed += (_, _) => { cancellation?.Cancel(); refresh.Dispose(); };
+        // Release the extra window even if it was never opened.
+        Disposed += (_, _) =>
+        {
+            cancellation?.Cancel();
+            refresh.Dispose();
+            stm32Debug.Dispose();
+        };
     }
     private void VehicleChanged(object? sender, EventArgs e) => UpdateVehicle();
     private void nudSpeed_ValueChanged(object? sender, EventArgs e) => UpdateVehicle();
@@ -130,6 +139,22 @@ public partial class Form1 : Form
         autoScroll.Margin = new Padding(0, 7, 16, 0);
         logStatus.Margin = new Padding(0, 7, 0, 0);
         toolbar.Controls.AddRange(new Control[] { pauseLog, silentEcu, autoScroll, logStatus });
+        // Open a modeless window: both windows remain usable simultaneously.
+        var showDebug = new Button
+        {
+            Text = "STM32 Debug",
+            AutoSize = true
+        };
+
+        toolbar.Controls.Add(showDebug);
+
+        showDebug.Click += (_, _) =>
+        {
+            if (!stm32Debug.Visible)
+                stm32Debug.Show(this);
+
+            stm32Debug.Activate();
+        };
         Controls.Add(toolbar);
         int bottom = rtbLog.Bottom;
         rtbLog.Top = toolbar.Bottom + 6;
@@ -206,7 +231,21 @@ public partial class Form1 : Form
         diagnosticStatus.Text = $"MIL: {(d.MilOn ? "ON" : "OFF")} | Active: {Codes(d.Active)} | Stored: {Codes(d.Stored)} | Readiness: {(d.MonitorsComplete ? "complete" : "incomplete")}";
         diagnosticStatus.ForeColor = d.MilOn ? Color.Firebrick : SystemColors.ControlText;
     }
-    private void Enqueue(string message) => displayLog.Add($"{DateTime.Now:HH:mm:ss.fff} {message}");
+    /// <summary>
+    /// Routes board output separately from CAN and simulator activity.
+    /// Both destinations use thread-safe queues, so serial worker callbacks
+    /// never update Windows Forms controls directly.
+    /// </summary>
+    private void Enqueue(string message)
+    {
+        if (message.StartsWith("[STM32]", StringComparison.Ordinal))
+        {
+            stm32Debug.Enqueue(message);
+            return;
+        }
+
+        displayLog.Add($"{DateTime.Now:HH:mm:ss.fff} {message}");
+    }
     private void UpdateLogStatus() => logStatus.Text = displayLog.IsPaused
         ? $"Log paused — {displayLog.Skipped} entries skipped" : "Log live";
 
@@ -250,6 +289,9 @@ public partial class Form1 : Form
     }
     private void RefreshView()
     {
+        // Drain board messages on the UI thread, independently of the CAN log.
+        stm32Debug.RefreshLog();
+
         List<string> batch = displayLog.Drain(100);
         if (batch.Count > 0) AppendLogBatch(batch);
         UpdateLogStatus();

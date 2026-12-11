@@ -64,6 +64,7 @@ static volatile uint8_t lastTelemetryEnqueueOK = 0U;
 static volatile uint8_t lastEventEnqueueOK = 0U;
 
 //Snapshot of the oldest queued record's identity
+//Snapshot of the oldest queued record's identity
 static volatile struct
 {
     uint8_t QueueHasRecord;
@@ -171,6 +172,10 @@ static void ServiceStatus(uint8_t *requested, uint32_t now)
     static unsigned row;
     static char line[192];
     static size_t sent, length;
+    /* Keep one consistent diagnostic snapshot while its lines are transmitted
+     * over multiple main-loop calls. CAN reception may update the live data. */
+    static OBD2_Diagnostics_t diagnostics;
+    static unsigned dtcIndex;
     if (sent < length) {
         for (unsigned i = 0; i < 16 && sent < length; ++i) {
             if (!UART_TryTxByte(USART2, (uint8_t)line[sent])) break;
@@ -356,7 +361,88 @@ static void ServiceStatus(uint8_t *requested, uint32_t now)
             (unsigned long)mqttStats.AcksIgnored,
             (unsigned long)mqttStats.AckTimeouts,
             (unsigned long)mqttStats.ActiveSequence);
-        row = 0;
+        
+        break;
+    }
+    case 15: {
+        /* The CAN receive interrupt updates vehicleDiagnostics.
+         * Mask interrupts only for the copy, never during formatting or TX. */
+        uint32_t previousMask = __get_PRIMASK();
+        __disable_irq();
+        diagnostics = vehicleDiagnostics;
+        __set_PRIMASK(previousMask);
+
+        /* Start printing codes from this snapshot on subsequent calls. */
+        dtcIndex = 0U;
+
+        if (diagnostics.StatusResponseCount == 0U) {
+            /* Initial zero values do not prove that the MIL is off.
+             * We have not accepted a PID 01 status response yet. */
+            n = snprintf(line, sizeof line,
+                "[OBD DIAGNOSTICS] PID01=no-response "
+                "stored_replies=%lu clear_replies=%lu\r\n",
+                (unsigned long)diagnostics.ResponseCount,
+                (unsigned long)diagnostics.ClearResponseCount);
+        }
+        else {
+            /* PID 01's reported count and Mode 03's decoded list are
+             * separate observations; expose both response counters. */
+            n = snprintf(line, sizeof line,
+                "[OBD DIAGNOSTICS] last_MIL=%u "
+                "reported_stored=%u status_replies=%lu "
+                "stored_replies=%lu clear_replies=%lu\r\n",
+                (unsigned)diagnostics.MilOn,
+                (unsigned)diagnostics.ReportedStoredCount,
+                (unsigned long)diagnostics.StatusResponseCount,
+                (unsigned long)diagnostics.ResponseCount,
+                (unsigned long)diagnostics.ClearResponseCount);
+        }
+        break;
+    }
+
+    case 16: {
+        if (diagnostics.ResponseCount == 0U) {
+            /* No accepted Mode 03 reply is different from a valid
+             * reply containing an empty list. */
+            n = snprintf(line, sizeof line,
+                "[OBD STORED DTC] No accepted Mode 03 response\r\n");
+            row = 0U;
+        }
+        else if (diagnostics.Count > OBD2_MAX_STORED_DTCS) {
+            /* Defend the array bounds if the snapshot is inconsistent. */
+            n = snprintf(line, sizeof line,
+                "[OBD STORED DTC] Invalid count=%u capacity=%u\r\n",
+                (unsigned)diagnostics.Count,
+                (unsigned)OBD2_MAX_STORED_DTCS);
+            row = 0U;
+        }
+        else if (diagnostics.Count == 0U) {
+            /* Describe the last accepted reply, not guaranteed current
+             * ECU state: the existing structure has no freshness time. */
+            n = snprintf(line, sizeof line,
+                "[OBD STORED DTC] Last accepted reply: no stored codes\r\n");
+            row = 0U;
+        }
+        else {
+            /* Decode the stored 16-bit value using the same mapping as
+             * your existing PrintDiagnostics(): system + four digits. */
+            static const char systems[] = {'P', 'C', 'B', 'U'};
+            uint16_t code = diagnostics.Codes[dtcIndex];
+
+            n = snprintf(line, sizeof line,
+                "[OBD STORED DTC] last_reply_code[%u/%u]=%c%u%03X\r\n",
+                dtcIndex + 1U,
+                (unsigned)diagnostics.Count,
+                systems[(code >> 14) & 0x03U],
+                (unsigned)((code >> 12) & 0x03U),
+                (unsigned)(code & 0x0FFFU));
+
+            ++dtcIndex;
+
+            /* Repeat this row for the next code after the current line
+             * drains through the existing bounded UART transmitter. */
+            row = (dtcIndex < diagnostics.Count) ? 16U : 0U;
+        }
         break;
     }
 

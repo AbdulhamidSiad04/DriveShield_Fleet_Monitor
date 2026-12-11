@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DriveShield")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e75a3dc3c2f3bbc5d5512905c02c34f8f6cb0fe9")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+05596bac9166fffd68517083f4a40e36257d26bb")]
 [assembly: System.Reflection.AssemblyProductAttribute("DriveShield")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DriveShield")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
