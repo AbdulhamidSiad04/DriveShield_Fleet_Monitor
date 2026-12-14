@@ -28,7 +28,7 @@
   <ProjectSessionItem path="Main_9;Main_9;System Files"/>
  </Project>
  <Register1>
-  <RegisterWindow invisibleNodes="" visibleNodes="CPU - Current Context/r0;CPU - Current Context/r1;CPU - Current Context/r2;CPU - Current Context/r3;CPU - Current Context/r4;CPU - Current Context/r5;CPU - Current Context/r6;CPU - Current Context/r7;CPU - Current Context/r8;CPU - Current Context/r9;CPU - Current Context/r10;CPU - Current Context/r11;CPU - Current Context/r12;CPU - Current Context/sp(r13);CPU - Current Context/lr(r14);CPU - Current Context/pc(r15);CPU - Current Context/apsr;CPU/r0;CPU/r1;CPU/r2;CPU/r3;CPU/r4;CPU/r5;CPU/r6;CPU/r7;CPU/r8;CPU/r9;CPU/r10;CPU/r11;CPU/r12;CPU/sp(r13);CPU/lr(r14);CPU/pc(r15);CPU/xpsr;CPU/MSP;CPU/PSP;CPU/PRIMASK;CPU/CONTROL;CPU/internal" binaryNodes="" asciiNodes="" openNodes="CPU - Current Context" name="Main_9_Debug" decimalNodes="" octalNodes="" unsignedNodes=""/>
+  <RegisterWindow invisibleNodes="" visibleNodes="FDCAN2/FDCAN_CREL;FDCAN2/FDCAN_ENDN;FDCAN2/FDCAN_DBTP;FDCAN2/FDCAN_TEST;FDCAN2/FDCAN_RWD;FDCAN2/FDCAN_CCCR;FDCAN2/FDCAN_NBTP;FDCAN2/FDCAN_TSCC;FDCAN2/FDCAN_TSCV;FDCAN2/FDCAN_TOCC;FDCAN2/FDCAN_TOCV;FDCAN2/FDCAN_ECR;FDCAN2/FDCAN_PSR;FDCAN2/FDCAN_TDCR;FDCAN2/FDCAN_IR;FDCAN2/FDCAN_IE;FDCAN2/FDCAN_ILS;FDCAN2/FDCAN_ILE;FDCAN2/FDCAN_RXGFC;FDCAN2/FDCAN_XIDAM;FDCAN2/FDCAN_HPMS;FDCAN2/FDCAN_RXF0S;FDCAN2/FDCAN_RXF0A;FDCAN2/FDCAN_RXF1S;FDCAN2/FDCAN_RXF1A;FDCAN2/FDCAN_TXBC;FDCAN2/FDCAN_TXFQS;FDCAN2/FDCAN_TXBRP;FDCAN2/FDCAN_TXBAR;FDCAN2/FDCAN_TXBCR;FDCAN2/FDCAN_TXBTO;FDCAN2/FDCAN_TXBCF;FDCAN2/FDCAN_TXBTIE;FDCAN2/FDCAN_TXBCIE;FDCAN2/FDCAN_TXEFS;FDCAN2/FDCAN_TXEFA;FDCAN2/FDCAN_CKDIV;FDCAN1/FDCAN_CREL;FDCAN1/FDCAN_ENDN;FDCAN1/FDCAN_DBTP;FDCAN1/FDCAN_TEST;FDCAN1/FDCAN_RWD;FDCAN1/FDCAN_CCCR;FDCAN1/FDCAN_NBTP;FDCAN1/FDCAN_TSCC;FDCAN1/FDCAN_TSCV;FDCAN1/FDCAN_TOCC;FDCAN1/FDCAN_TOCV;FDCAN1/FDCAN_ECR;FDCAN1/FDCAN_PSR;FDCAN1/FDCAN_TDCR;FDCAN1/FDCAN_IR;FDCAN1/FDCAN_IE;FDCAN1/FDCAN_ILS;FDCAN1/FDCAN_ILE;FDCAN1/FDCAN_RXGFC;FDCAN1/FDCAN_XIDAM;FDCAN1/FDCAN_HPMS;FDCAN1/FDCAN_RXF0S;FDCAN1/FDCAN_RXF0A;FDCAN1/FDCAN_RXF1S;FDCAN1/FDCAN_RXF1A;FDCAN1/FDCAN_TXBC;FDCAN1/FDCAN_TXFQS;FDCAN1/FDCAN_TXBRP;FDCAN1/FDCAN_TXBAR;FDCAN1/FDCAN_TXBCR;FDCAN1/FDCAN_TXBTO;FDCAN1/FDCAN_TXBCF;FDCAN1/FDCAN_TXBTIE;FDCAN1/FDCAN_TXBCIE;FDCAN1/FDCAN_TXEFS;FDCAN1/FDCAN_TXEFA;FDCAN1/FDCAN_CKDIV;TIM16/CR1;TIM16/CR2;TIM16/DIER;TIM16/SR;TIM16/EGR;TIM16/CCMR1_Output;TIM16/CCMR1_Input;TIM16/CCER;TIM16/CNT;TIM16/PSC;TIM16/ARR;TIM16/RCR;TIM16/CCR1;TIM16/BDTR;TIM16/DCR;TIM16/DMAR;TIM16/AF1;TIM16/TISEL" binaryNodes="" asciiNodes="" openNodes="FDCAN2;FDCAN2/FDCAN_ECR;FDCAN2/FDCAN_TXBRP;FDCAN1;TIM16" name="Main_9_Debug" decimalNodes="" octalNodes="" unsignedNodes=""/>
  </Register1>
  <Register2>
   <RegisterWindow invisibleNodes="" visibleNodes="CPU - Current Context/r0;CPU - Current Context/r1;CPU - Current Context/r2;CPU - Current Context/r3;CPU - Current Context/r4;CPU - Current Context/r5;CPU - Current Context/r6;CPU - Current Context/r7;CPU - Current Context/r8;CPU - Current Context/r9;CPU - Current Context/r10;CPU - Current Context/r11;CPU - Current Context/r12;CPU - Current Context/sp(r13);CPU - Current Context/lr(r14);CPU - Current Context/pc(r15);CPU - Current Context/apsr;CPU/r0;CPU/r1;CPU/r2;CPU/r3;CPU/r4;CPU/r5;CPU/r6;CPU/r7;CPU/r8;CPU/r9;CPU/r10;CPU/r11;CPU/r12;CPU/sp(r13);CPU/lr(r14);CPU/pc(r15);CPU/xpsr;CPU/MSP;CPU/PSP;CPU/PRIMASK;CPU/CONTROL;CPU/internal" binaryNodes="" asciiNodes="" openNodes="CPU - Current Context" name="Main_9_Debug" decimalNodes="" octalNodes="" unsignedNodes=""/>
@@ -64,6 +64,7 @@
    <Watchpoint expression="result" name="result" radix="-1" linenumber="72" filename="../../../p_Lib/src/archive_port.c"/>
    <Watchpoint expression="response" name="response" radix="-1" linenumber="0" filename="../Main_9"/>
    <Watchpoint expression="stack" name="stack" radix="16" linenumber="0" filename="../Main_9"/>
+   <Watchpoint expression="canAppStats" name="canAppStats" radix="10" linenumber="0" filename=""/>
   </Watches>
  </Watch1>
  <Watch2>
@@ -100,7 +101,7 @@
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../p_Lib/inc/archive_port.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="71" useTextEdit="1" path="../../../p_Lib/src/archive_port.c" left="0" top="63" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="30" y="32" useTextEdit="1" path="../../../p_Lib/inc/archive_app.h" left="0" top="22" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="205" useTextEdit="1" path="../../../p_Lib/src/record_queue.c" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="205" useTextEdit="1" path="../../../p_Lib/src/record_queue.c" left="0" top="176" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="254" useTextEdit="1" path="../../../p_Lib/src/driving_events.c" left="0" top="225" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="141" useTextEdit="1" path="../../../p_Lib/src/sd_spi.c" left="0" top="133" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../p_Lib/inc/sd_async.h" left="0" top="0" codecName="Default"/>
@@ -109,6 +110,7 @@
   <SessionOpenFile windowGroup="DockEditLeft" x="8" y="3738" useTextEdit="1" path="../../../p_Lib/src/ff.c" left="0" top="3725" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../p_Lib/inc/mqtt_app.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="34" y="14" useTextEdit="1" path="../../../p_Lib/inc/record_queue.h" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../../../p_Lib/src/imu_acquisition.c" left="0" top="0" codecName="Default"/>
  </Files>
  <EMStudioWindow activeProject="Main_9" fileDialogDefaultFilter="*.c" autoConnectTarget="J-Link" buildConfiguration="Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="C:/Users/junio/Documents/GitHub/DriveShield-Fleet-Monitor/p_Lib/src" debugSearchPath="" autoConnectCapabilities="3199"/>
 </session>

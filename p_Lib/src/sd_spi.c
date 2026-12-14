@@ -2,10 +2,19 @@
 #include "sd_spi.h"
 #include "spi.h"
 #include "gpio.h"
-
+#include "system_time.h"
 
 volatile uint8_t sdDebugLastCommand = 0xFFU;
 volatile uint8_t sdDebugLastResponse = 0xFFU;
+volatile uint8_t sdDebugCMD0  = 0xFFU;
+volatile uint8_t sdDebugCMD8  = 0xFFU;
+volatile uint8_t sdDebugCMD55 = 0xFFU;
+volatile uint8_t sdDebugACMD41 = 0xFFU;
+volatile uint8_t sdDebugCMD58 = 0xFFU;
+
+volatile uint32_t sdDebugInitAttempts = 0U;
+volatile uint32_t sdDebugOCR = 0U;
+volatile uint32_t sdDebugR7 = 0U;
 
 void SD_SPI_Hardware_Init(void)
 {
@@ -99,6 +108,29 @@ uint8_t SD_SendCommand(uint8_t cmd, uint32_t arg, uint8_t crc)
   }
   sdDebugLastCommand = cmd;
   sdDebugLastResponse = response; 
+  switch (cmd)
+  {
+      case 0:
+          sdDebugCMD0 = response;
+          break;
+
+      case 8:
+          sdDebugCMD8 = response;
+          break;
+
+      case 55:
+          sdDebugCMD55 = response;
+          break;
+
+      case 41:
+          sdDebugACMD41 = response;
+          sdDebugInitAttempts++;
+          break;
+
+      case 58:
+          sdDebugCMD58 = response;
+          break;
+  }
   return response; 
 }
 
@@ -179,33 +211,51 @@ uint8_t SD_Init(void)
   //Application Specific Intitialization
   //ACMD41: Initialize Card(Loop untill ready)
   uint16_t timeout = 10000;
-  
+  uint32_t startMs = SystemTime_GetMs();
   do
   {
     //ACMD means Application Command. The spec dictates that we must send cmd55
     //to tell the card that next command is ACMD before we send an ACMD.
     GPIO_Clear(GPIOA, 4); //transaction starts
-    SD_SendCommand(55, 0x00000000, 0); 
+    response = SD_SendCommand(55, 0x00000000U, 0x65U); 
 
 
     GPIO_Set(GPIOA, 4); //ends
     SPI_TxRxByte(SPI1, 0xFF);
-        
+
+    if (spiDebug.Fault != SPI_FAULT_NONE ||
+    (response != 0x01U && response != 0x00U))
+    {
+        return 0U;
+    }
+
     // Send ACMD41 with HCS (High Capacity Support) bit set
     GPIO_Clear(GPIOA, 4);//starts
     // Argument  0x400000.. sets the HCS bit.
-    response = SD_SendCommand(41, 0x40000000, 0);
+    response = SD_SendCommand(41, 0x40000000, 0x77U);
     GPIO_Set(GPIOA, 4);//ends
     SPI_TxRxByte(SPI1, 0xFF);
-        
+    if (spiDebug.Fault != SPI_FAULT_NONE)
+    {
+        return 0U;
+    }
+
+    if (response == 0x00U)
+    {
+        break;
+    }
+    if (response != 0x01U)
+    {
+        return 0U;
+    }
     timeout--;
   }
-  while(response == 0x01 && timeout >0); //The loop ends ends when the response drops to 0x00 => Ready
-  
-  if(timeout == 0 || response != 0x00) //failed to initialize
+  while((uint32_t)(SystemTime_GetMs() - startMs) < 2000U && timeout >0); //The loop ends ends when the response drops to 0x00 => Ready
+  if (response != 0x00U)
   {
-    return 0;
+      return 0U;
   }
+
 
   //CMD58 : Read OCR( confirms SDHC/SDXC block addderssing
    /*
@@ -219,10 +269,10 @@ uint8_t SD_Init(void)
   if (response == 0x00) 
   {
     //Cast before shifting so calculation uses unsigned 32-bit arithmetic
-    ocr |= SPI_TxRxByte(SPI1, 0xFF) << 24;
-    ocr |= SPI_TxRxByte(SPI1, 0xFF) << 16;
-    ocr |= SPI_TxRxByte(SPI1, 0xFF) << 8;
-    ocr |= SPI_TxRxByte(SPI1, 0xFF);
+    ocr |= (uint32_t)SPI_TxRxByte(SPI1, 0xFFU) << 24;
+    ocr |= (uint32_t)SPI_TxRxByte(SPI1, 0xFFU) << 16;
+    ocr |= (uint32_t)SPI_TxRxByte(SPI1, 0xFFU) << 8;
+    ocr |= (uint32_t)SPI_TxRxByte(SPI1, 0xFFU);
     // If (ocr & 0x40000000) is true, it's a high-capacity card (SDHC/SDXC).
     // Standard capacity cards (SDSC) use byte addressing instead of block addressing.
     //like cmd8, this returns multi-byte response,(R3 => 1 status byte,4 data bytes)
