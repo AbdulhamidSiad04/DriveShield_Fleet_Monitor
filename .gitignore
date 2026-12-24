@@ -2,3 +2,11 @@
 bin/
 obj/
 *.user
+
+# SEGGER Embedded Studio build output
+**/Output/
+
+# KiCad backups and lock files
+*-backups/
+*.lck
+fp-info-cache

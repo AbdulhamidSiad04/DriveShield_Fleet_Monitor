@@ -4,7 +4,7 @@ DriveShield is a small device that plugs into a vehicle's OBD-II port and flags 
 
 **Live demo:** [driveshield.pages.dev](https://driveshield.pages.dev) (recorded data from a bench test, no setup needed)
 
-This is our capstone project for CMPE 2965 (Computer Engineering Technology, NAIT, Fall 2026).
+Capstone project for CMPE 2965 (Computer Engineering Technology, NAIT, Fall 2026).
 
 **Team**
 - Abdulhamid Siad
@@ -53,7 +53,7 @@ Braking and acceleration come from the vehicle's own speed data, and cornering c
 - CANable 2.0 Pro USB-to-CAN adapter (slcan firmware) for bench testing with a laptop
 - Cornering test rig: a servo swinging a 3D-printed stick with the IMU on the end
 
-Everything is mounted on an MDF board with 3D-printed carriers. A custom 4-layer PCB was designed in KiCad but not fabricated, because of time.
+Everything is mounted on an MDF board with 3D-printed carriers. A custom 2-layer PCB was designed in KiCad but not fabricated.
 
 ## Software
 
@@ -74,20 +74,15 @@ Everything is mounted on an MDF board with 3D-printed carriers. A custom 4-layer
 **Working**
 - OBD-II speed and RPM over CAN, tested with the ECU simulator
 - Harsh braking and rapid acceleration detection, tested end to end from the simulator to the dashboard
-- GPS position on readings and events
-- Board to AWS to dashboard data path
-- Live, Trips and Events pages on real board data
-- IMU cornering detection validated on the servo rig
+- Sharp cornering detection, validated on the servo rig (12 of 12 test sweeps passed) and integrated into the main firmware
+- GPS position and GPS-set RTC timestamps on readings and events
+- Persistent SD card archive with acknowledged MQTT replay, so records survive a Wi-Fi outage
+- Board to AWS to dashboard data path, with Live, Trips and Events pages on real board data
 
-**In progress**
-- Sharp cornering in the main firmware and event pipeline
-- Logging every record to the SD card and resending anything AWS didn't receive after a Wi-Fi outage (currently a 64-record RAM buffer)
-- Verification testing against our spec
-
-**Not in scope this term**
+**Not done**
 - Fabricating the custom PCB
-- Multiple vehicles (testing uses one device)
-- Real vehicle testing (planned only if time allows; bench testing with the ECU simulator and servo rig comes first)
+- Multiple vehicles (testing used one device)
+- Testing in a real vehicle (all testing was on the bench with the ECU simulator and servo rig)
 
 ## Running the dashboard locally
 
