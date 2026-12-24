@@ -7,8 +7,8 @@ DriveShield is a small device that plugs into a vehicle's OBD-II port and flags 
 Capstone project for CMPE 2965 (Computer Engineering Technology, NAIT, Fall 2026).
 
 **Team**
-- Abdulhamid Siad
-- Phalpreet Singh
+- **Abdulhamid Siad:** PCB design (schematic and layout), ASM330LHB IMU driver with gyro bias calibration, servo cornering test rig, CAN bring-up, the first Python and C# ECU simulators, and the server side: ASP.NET Core API, database, MQTT listener and the web dashboard
+- **Phalpreet Singh:** FDCAN driver and OBD-II polling, GPS and RTC, SD card library and archive, ESP32 Wi-Fi and MQTT firmware, event detection, main firmware integration and the AWS backend
 
 ## How it works
 
